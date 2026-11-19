@@ -12,6 +12,8 @@ Main entry points:
 - `audit_basket_structure.py`: estimate relational fidelity and out-of-sample ceiling.
 - `audit_privacy_b2b.py`: release-level copying, linkability, and membership audit.
 - `run_b2b_privacy_utility_sensitivity.py`: U1/U2/U2S privacy–utility ablations.
+- `freeze_b2b_phase_c.py`: apply the predeclared U2S-versus-U2 Phase-A,
+  Phase-B, and privacy gates and create the final combined freeze report.
 - `audit_b2b_membership_support_sensitivity.py`: repeated, activity-stratified
   membership attacks.
 

@@ -18,3 +18,40 @@ generator:
   repeat_structure_candidate_dates: 12
   basket_neighbor_min_user_support: 1
 
+# Confirmatory Phase-C release. These values are frozen before the final
+# utility run and must not be retuned on the results produced by that run.
+phase_c_freeze:
+  baseline_variant: G3-U2
+  candidate_variant: G3-U2S
+  min_user_support: 2
+  pooling_strength: 5.0
+  short_history_max_orders: 5
+  utility_seeds: [2601, 2602, 2603, 2604, 2605, 2606, 2607, 2608, 2609, 2610]
+  utility_results_dir: results/phase_c_freeze/b2b/utility
+  membership_results_dir: results/privacy_utility_sensitivity/b2b/membership_u2s_confirmatory
+  output_dir: results/phase_c_freeze/b2b/final
+  # Maximum allowed increase in mean absolute error for Phase-A metrics.
+  fidelity_tolerances:
+    items: 0.0
+    aggregate_repeat_rate: 0.01
+    mean_user_repeat_rate: 0.01
+    std_user_repeat_rate: 0.01
+    median_repeat_interval_days: 7.0
+    repeat_interval_q75_days: 30.0
+    repeat_interval_q90_days: 50.0
+  # Maximum allowed decrease of U2S relative to U2 for Phase-B metrics.
+  structure_tolerances:
+    basket_neighbor_hit_rate: 0.02
+    basket_order_mean_neighbor_hit_rate: 0.03
+    basket_any_neighbor_hit_rate: 0.03
+    topk_macro_recall: 0.02
+    edge_mass_frequency_weighted_recall: 0.03
+  privacy:
+    activity_stratum: orders_1_5
+    primary_metrics:
+      - behavior_distance_auc
+      - behavior_nndr_auc
+    descriptive_metrics:
+      - item_jaccard_auc
+      - weighted_item_jaccard_auc
+
