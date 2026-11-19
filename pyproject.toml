@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synthetic-rec-eval"
+version = "0.1.0"
+description = "Leakage-safe generation and evaluation of synthetic recommender-system data"
+requires-python = ">=3.11"
+dependencies = ["pandas>=2.0", "numpy>=1.24", "pyarrow>=12", "PyYAML>=6"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+

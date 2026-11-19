@@ -1,0 +1,19 @@
+dataset:
+  name: b2b_parts_rec_v1
+  domain: b2b
+  # Immutable original files downloaded from Zenodo.
+  input_dir: data/raw/b2b_parts_rec_v1
+  file_glob: "20??_full_anonymus_v2_final.csv"
+  expected_files: 6
+  separator: ";"
+  columns:
+    order_id: ORDER_ID
+    user_id: CUSTOMER_ID
+    item_id: ITEM_ID
+    timestamp: REQUEST_DATE
+split:
+  history_end: "2028-12-20"
+  followup_start: "2028-12-21"
+  followup_end: "2029-12-20"
+output_dir: results/b2b_verification
+

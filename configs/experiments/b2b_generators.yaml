@@ -1,0 +1,20 @@
+experiment:
+  name: b2b_g1_g2_history_v1
+  domain: b2b
+  dataset_config: configs/b2b.yaml
+  output_dir: results/synthetic/b2b
+  seeds: [1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110]
+protocol:
+  train_end: "2027-12-20T23:59:59Z"
+  validation_start: "2027-12-21T00:00:00Z"
+  validation_end: "2028-12-20T23:59:59Z"
+  test_start: "2028-12-21T00:00:00Z"
+  test_end: "2029-12-20T23:59:59Z"
+generator:
+  strategies: [aggregate, behavior_aware, structure_aware]
+  repeat_prior_strength: 5.0
+  cooccurrence_strength: 0.97
+  basket_coherence_strength: 3.0
+  repeat_structure_candidate_dates: 12
+  basket_neighbor_min_user_support: 1
+

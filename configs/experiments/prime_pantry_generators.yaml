@@ -1,0 +1,16 @@
+experiment:
+  name: prime_pantry_g1_g2_history_v1
+  domain: prime_pantry
+  dataset_config: configs/prime_pantry.yaml
+  output_dir: results/synthetic/prime_pantry
+  seeds: [2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110]
+protocol:
+  train_end: "2016-10-02T23:59:59Z"
+  validation_start: "2016-10-03T00:00:00Z"
+  validation_end: "2017-10-02T23:59:59Z"
+  test_start: "2017-10-03T00:00:00Z"
+  test_end: "2018-10-02T23:59:59Z"
+generator:
+  strategies: [aggregate, behavior_aware, structure_aware]
+  transition_strength: 0.7
+

@@ -1,0 +1,18 @@
+dataset:
+  name: amazon_prime_pantry_2018
+  domain: prime_pantry
+  input_path: data/raw/prime_pantry/Prime_Pantry.json.gz
+  columns:
+    user_id: reviewerID
+    item_id: asin
+    timestamp: unixReviewTime
+    rating: overall
+  timestamp_unit: s
+  deduplicate: false
+  positive_rating_threshold: null
+split:
+  history_end: "2017-10-02T23:59:59Z"
+  followup_start: "2017-10-03T00:00:00Z"
+  followup_end: "2018-10-02T23:59:59Z"
+output_dir: results/prime_pantry
+

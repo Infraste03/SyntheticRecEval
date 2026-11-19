@@ -1,0 +1,44 @@
+# Original and derived data
+data/raw/
+data/processed/
+data/synthetic/
+*.parquet
+*.jsonl
+*.jsonl.gz
+*.csv.gz
+20??_full_anonymus_v2_final.csv
+
+# Generated results (keep directory marker)
+results/*
+!results/.gitkeep
+!results/README.md
+
+# Local research notes and manuscripts not intended for the public repository
+*.docx
+*.tmp
+*.bak
+
+# Python/tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Local pytest scratch directories
+pytest-*/
+results/test_tmp*/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
