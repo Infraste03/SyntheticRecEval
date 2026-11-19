@@ -42,3 +42,6 @@ results/test_tmp*/
 .DS_Store
 Thumbs.db
 
+# Local study guide
+/build_study_guide.py
+/docs/SyntheticRecEval_guida_di_studio.md
