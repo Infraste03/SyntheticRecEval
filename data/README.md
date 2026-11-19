@@ -1,7 +1,6 @@
 # Local data directory
 
-Dataset files are not stored in Git or Git LFS. Download them from their original
-sources and preserve them unchanged.
+Download them from their original sources and preserve them unchanged.
 
 Expected layout:
 

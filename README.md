@@ -26,16 +26,16 @@ are excluded from generator calibration, privacy auditing, and model selection.
 
 The generators are transparent empirical models designed for controlled ablations:
 
-- **G1 — aggregate matching:** preserves population-level quantities such as sample
+- **G1 : aggregate matching:** preserves population-level quantities such as sample
   size, catalog, activity counts, basket-size distribution, aggregate timing,
   popularity, and global repeat behavior, while breaking user-specific dependencies.
-- **G2 — behavior aware:** adds activity-conditioned recency, history span,
+- **G2 : behavior aware:** adds activity-conditioned recency, history span,
   inter-event gaps, repeat propensity, repeat intervals, and other within-user
   behavioral heterogeneity.
-- **G3 — structure aware:** extends G2 with an item-item co-occurrence model for
+- **G3 : structure aware:** extends G2 with an item-item co-occurrence model for
   coherent baskets and repeat/explore selection. `G3-U1` admits edges observed for at
   least one user; `G3-U2` requires support from at least two distinct users.
-- **G3-U2S — experimental privacy ablation:** adds partial pooling of repeat
+- **G3-U2S : experimental privacy ablation:** adds partial pooling of repeat
   propensity, recency, and history span for short histories. It is evaluated as a
   separate ablation and is not silently substituted for G3-U2.
 

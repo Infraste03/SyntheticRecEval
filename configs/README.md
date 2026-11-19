@@ -9,6 +9,4 @@ parameters, output directories, and fixed random seeds.
   and generator settings.
 - `experiments/prime_pantry_generators.yaml`: corresponding B2C experiment.
 
-Paths are relative to the repository root. Do not add machine-specific absolute paths
-or credentials. New experiments should receive a new YAML file rather than silently
-changing the parameters of a completed experiment.
+Paths are relative to the repository root. New experiments should receive a new YAML file rather than silently changing the parameters of a completed experiment.
