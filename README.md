@@ -236,6 +236,8 @@ The audit checks normalized schema, cutoff compliance, order/basket integrity,
 catalog and event counts, synthetic identifier separation, artifact hashes, clean
 provenance, and exact deterministic replay. Recommender experiments should start
 only from a Phase-D release whose audit status is `PASS`.
+The shared schema keeps an explicit provenance label: real events use `domain=b2b`,
+whereas generated events use `domain=b2b_synthetic`.
 
 ## Tests
 

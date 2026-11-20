@@ -99,8 +99,11 @@ def b2b_release_checks(
     invalid_orders = int(((order_map.users != 1) | (order_map.timestamps != 1)).sum())
     add("one_user_and_timestamp_per_order", invalid_orders == 0,
         f"invalid_orders={invalid_orders}")
-    add("domain_is_b2b", bool(frame.domain.fillna("").eq("b2b").all()),
-        f"domains={sorted(frame.domain.dropna().unique().tolist())}")
+    expected_domain = "b2b_synthetic" if synthetic else "b2b"
+    add("domain_matches_release_type",
+        bool(frame.domain.fillna("").eq(expected_domain).all()),
+        f"observed={sorted(frame.domain.dropna().unique().tolist())}, "
+        f"expected={expected_domain}")
 
     counts = release_counts(frame)
     if expected_counts is not None:

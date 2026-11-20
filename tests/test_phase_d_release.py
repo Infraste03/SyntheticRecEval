@@ -17,7 +17,7 @@ def release_fixture():
         "basket_id": ["syn_order_1", "syn_order_1", "syn_order_2"],
         "order_id": ["syn_order_1", "syn_order_1", "syn_order_2"],
         "rating": pd.array([pd.NA, pd.NA, pd.NA], dtype="Float64"),
-        "domain": ["b2b", "b2b", "b2b"],
+        "domain": ["b2b_synthetic", "b2b_synthetic", "b2b_synthetic"],
         "source_file": [pd.NA, pd.NA, pd.NA],
         "source_row": [pd.NA, pd.NA, pd.NA],
     })
