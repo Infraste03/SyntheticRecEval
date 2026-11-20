@@ -1,5 +1,10 @@
 # Configurations
 
+`experiments/b2b_phase_d_release.yaml` freezes the final local B2B artifacts
+used as recommender inputs. It registers the common seeds, G1, G2, G3-U2S,
+the temporal protocol, the Phase-C decision, and the release output directory.
+Changing this file after building a release invalidates its audit hash.
+
 YAML files define dataset locations, schema mappings, temporal cutoffs, generator
 parameters, output directories, and fixed random seeds.
 

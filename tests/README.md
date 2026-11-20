@@ -9,6 +9,7 @@ Tests use small artificial datasets; no downloaded dataset is required. They cov
 - leakage rejection and deterministic generation;
 - temporal, repeat, catalog, and relational invariants;
 - partial pooling and empirical privacy metrics.
+- Phase-D release schema, temporal, identifier, count, and content-hash invariants.
 
 Run from the repository root:
 

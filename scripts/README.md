@@ -14,6 +14,9 @@ Main entry points:
 - `run_b2b_privacy_utility_sensitivity.py`: U1/U2/U2S privacy–utility ablations.
 - `freeze_b2b_phase_c.py`: apply the predeclared U2S-versus-U2 Phase-A,
   Phase-B, and privacy gates and create the final combined freeze report.
+- `release_b2b_phase_d.py`: build and audit immutable local B2B releases for
+  recommender experiments, including provenance, hashes, leakage guards,
+  schema/order invariants, and an exact replay check for one registered seed.
 - `audit_b2b_membership_support_sensitivity.py`: repeated, activity-stratified
   membership attacks.
 

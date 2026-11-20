@@ -210,6 +210,33 @@ Run repeated membership auditing:
 The manifests explicitly state that these are empirical disclosure-risk diagnostics,
 not formal anonymity or differential-privacy guarantees.
 
+## Phase-D recommender-input release
+
+After the Phase-C privacy--utility decision is frozen, build the local B2B release
+used by downstream recommender experiments:
+
+```powershell
+& ".\.venv\Scripts\python.exe" scripts\release_b2b_phase_d.py build `
+  --config configs\experiments\b2b_phase_d_release.yaml --resume
+```
+
+The release contains a documented real analytical training view plus paired G1, G2,
+and G3-U2S artifacts for ten fixed seeds. It records source, configuration, Phase-C,
+environment, Git, file, and content hashes. Raw and generated artifacts remain below
+`results/` and are not committed.
+
+Audit every artifact and independently replay one registered seed:
+
+```powershell
+& ".\.venv\Scripts\python.exe" scripts\release_b2b_phase_d.py audit `
+  --config configs\experiments\b2b_phase_d_release.yaml --replay-seed 3101
+```
+
+The audit checks normalized schema, cutoff compliance, order/basket integrity,
+catalog and event counts, synthetic identifier separation, artifact hashes, clean
+provenance, and exact deterministic replay. Recommender experiments should start
+only from a Phase-D release whose audit status is `PASS`.
+
 ## Tests
 
 ```powershell
