@@ -103,3 +103,28 @@ def basket_known_pair_metrics(
         ),
     }
 
+
+def basket_known_pair_metrics_by_size(
+    events: pd.DataFrame,
+    known_pairs: set[Pair],
+    training_catalog: set[str],
+    strata: dict[str, tuple[int, int | None]],
+) -> dict[str, dict[str, float | int]]:
+    """Apply the same pair metrics within predeclared basket-size strata."""
+    unique = events[["order_id", "item_id"]].drop_duplicates(
+        ["order_id", "item_id"]
+    )
+    sizes = unique.groupby("order_id").item_id.nunique()
+    result = {}
+    for label, (minimum, maximum) in strata.items():
+        if minimum < 2:
+            raise ValueError("E1 basket-size strata must contain multi-item baskets")
+        mask = sizes >= int(minimum)
+        if maximum is not None:
+            mask &= sizes <= int(maximum)
+        order_ids = set(sizes[mask].index)
+        result[label] = basket_known_pair_metrics(
+            unique[unique.order_id.isin(order_ids)], known_pairs, training_catalog
+        )
+    return result
+

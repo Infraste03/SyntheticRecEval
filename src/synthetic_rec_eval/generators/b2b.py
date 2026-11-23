@@ -132,6 +132,7 @@ class B2BGenerator:
         basket_neighbor_min_user_support: int = 1,
         short_history_pooling_strength: float = 0.0,
         short_history_max_orders: int = 5,
+        marginal_popularity_strength: float = 0.0,
         precomputed_basket_neighbors: NeighborModel | None = None,
     ) -> None:
         if strategy not in {"aggregate", "behavior_aware", "structure_aware"}:
@@ -145,6 +146,7 @@ class B2BGenerator:
         self.basket_neighbor_min_user_support = int(basket_neighbor_min_user_support)
         self.short_history_pooling_strength = float(short_history_pooling_strength)
         self.short_history_max_orders = int(short_history_max_orders)
+        self.marginal_popularity_strength = float(marginal_popularity_strength)
         if self.repeat_structure_candidate_dates < 1:
             raise ValueError("repeat_structure_candidate_dates must be positive")
         if self.basket_neighbor_min_user_support < 1:
@@ -153,6 +155,12 @@ class B2BGenerator:
             raise ValueError("short_history_pooling_strength cannot be negative")
         if self.short_history_max_orders < 1:
             raise ValueError("short_history_max_orders must be positive")
+        if self.marginal_popularity_strength < 0:
+            raise ValueError("marginal_popularity_strength cannot be negative")
+        if self.marginal_popularity_strength > 0 and strategy != "structure_aware":
+            raise ValueError(
+                "marginal_popularity_strength is available only for structure_aware"
+            )
         self.precomputed_basket_neighbors = precomputed_basket_neighbors
         self.fit_: B2BFit | None = None
 
@@ -416,6 +424,27 @@ class B2BGenerator:
         globally_scheduled: set[str] = set()
         total_slots = int(orders.basket_size.sum())
         assigned_slots = 0
+        target_item_counts = {
+            str(item): float(total_slots * probability)
+            for item, probability in zip(fit.catalog, fit.item_probabilities)
+        }
+        generated_item_counts = {str(item): 0 for item in fit.catalog}
+
+        def marginal_multiplier(item: str) -> float:
+            """Smoothly favor items below their real marginal-frequency target."""
+            if self.marginal_popularity_strength <= 0:
+                return 1.0
+            target = target_item_counts[str(item)]
+            observed = generated_item_counts[str(item)]
+            ratio = (target + 1.0) / (observed + 1.0)
+            return float(ratio ** self.marginal_popularity_strength)
+
+        def marginal_choice(candidates: set[str] | list[str]) -> str:
+            ordered = np.array(sorted(map(str, candidates)), dtype=object)
+            weights = np.array([
+                marginal_multiplier(str(item)) for item in ordered
+            ], dtype=float)
+            return str(rng.choice(ordered, p=weights / weights.sum()))
         interval_bin_counts = {
             label: np.zeros(len(fit.repeat_gap_bin_edges) - 1, dtype=int)
             for label in fit.repeat_gap_days_by_stratum
@@ -489,6 +518,10 @@ class B2BGenerator:
                         rng, fit.basket_neighbors, selected_items,
                         lambda value: value in unseen_position and value not in selected_items,
                         coherence_strength=self.basket_coherence_strength,
+                        candidate_multiplier=(
+                            marginal_multiplier
+                            if self.marginal_popularity_strength > 0 else None
+                        ),
                     )
                     if candidate is not None:
                         return candidate
@@ -595,8 +628,13 @@ class B2BGenerator:
                             and fit.basket_neighbors is not None
                         )
                         if not joint_selection:
-                            ordered_items = sorted(eligible_items)
-                            item = ordered_items[int(rng.integers(len(ordered_items)))]
+                            item = (
+                                marginal_choice(eligible_items)
+                                if self.marginal_popularity_strength > 0
+                                else sorted(eligible_items)[
+                                    int(rng.integers(len(eligible_items)))
+                                ]
+                            )
                             interval_bin_counts[stratum][selected_bin] += 1
                             return item, int((current_date - candidate_date).days)
                         candidate_records.append((candidate_date, eligible_items))
@@ -610,14 +648,23 @@ class B2BGenerator:
                             rng, fit.basket_neighbors, selected_items,
                             lambda value: value in eligible_union,
                             coherence_strength=self.basket_coherence_strength,
+                            candidate_multiplier=(
+                                marginal_multiplier
+                                if self.marginal_popularity_strength > 0 else None
+                            ),
                         )
                         if structural is not None:
                             candidate_date = prior_last_date[structural]
                             interval_bin_counts[stratum][selected_bin] += 1
                             return structural, int((current_date - candidate_date).days)
                         candidate_date, eligible_items = candidate_records[0]
-                        ordered_items = sorted(eligible_items)
-                        item = ordered_items[int(rng.integers(len(ordered_items)))]
+                        item = (
+                            marginal_choice(eligible_items)
+                            if self.marginal_popularity_strength > 0
+                            else sorted(eligible_items)[
+                                int(rng.integers(len(eligible_items)))
+                            ]
+                        )
                         interval_bin_counts[stratum][selected_bin] += 1
                         return item, int((current_date - candidate_date).days)
                 raise RuntimeError("No repeat candidate despite non-empty prior history")
@@ -662,6 +709,7 @@ class B2BGenerator:
                             item = draw_explore(selected_set)
                         selected.append(item)
                         selected_set.add(item)
+                        generated_item_counts[item] += 1
                         globally_scheduled.add(item)
                         assigned_slots += 1
                     for item in selected:
@@ -749,6 +797,12 @@ class B2BGenerator:
                 self.basket_neighbor_min_user_support
                 if self.strategy == "structure_aware" else None
             ),
+            "marginal_popularity_calibration": {
+                "enabled": self.marginal_popularity_strength > 0,
+                "strength": self.marginal_popularity_strength,
+                "formula": "((target_count + 1) / (generated_count + 1)) ** strength",
+                "target": "real training order-item marginal frequency",
+            },
         }
         return GeneratorRun(events=events, metadata=metadata)
 

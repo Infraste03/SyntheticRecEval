@@ -137,6 +137,7 @@ def choose_coherent_basket_neighbor(
     context_items: set[str],
     allowed: Callable[[str], bool],
     coherence_strength: float = 1.5,
+    candidate_multiplier: Callable[[str], float] | None = None,
 ) -> str | None:
     """Choose an item supported by several current basket items.
 
@@ -163,6 +164,13 @@ def choose_coherent_basket_neighbor(
     edge_values = np.array([scores[str(value)] for value in values], dtype=float)
     support_values -= support_values.max()
     weights = edge_values * np.exp(float(coherence_strength) * support_values)
+    if candidate_multiplier is not None:
+        marginal = np.array([
+            max(float(candidate_multiplier(str(value))), 0.0) for value in values
+        ])
+        weights *= marginal
+    if not np.isfinite(weights).all() or weights.sum() <= 0:
+        return None
     return str(rng.choice(values, p=weights / weights.sum()))
 
 

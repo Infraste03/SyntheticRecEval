@@ -65,6 +65,15 @@ Exact-copy reductions and membership AUC address different threats. A variant ma
 reduce local copying while leaving behavior-based membership risk unchanged. Such
 mixed results are reported rather than collapsed into a single privacy score.
 
+## Marginal-popularity ablation
+
+G3-P improved marginal item-identity fidelity and relational utility, but its
+behavioral-NNDR AUC increase for users with 1-5 orders did not satisfy the
+pre-specified privacy non-inferiority margin. Absolute AUCs remained close to chance,
+and item-set attacks did not increase; the result is interpreted as failure to
+demonstrate non-inferiority, not as proof of a privacy breach. G3-P was consequently
+rejected for release and retained as an empirical trade-off analysis.
+
 ## Claims that are not supported
 
 The current implementation does not provide differential privacy, k-anonymity,

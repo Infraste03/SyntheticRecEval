@@ -1,0 +1,17 @@
+freeze:
+  name: b2b_generator_freeze_v1
+  output_dir: results/generator_freeze/b2b
+  official_release_manifest: results/releases/b2b/phase_d_v1/release_manifest.json
+  official_release_audit: results/releases/b2b/phase_d_v1/release_audit_summary.json
+  phase_e1_manifest: results/phase_e1/b2b/e1_manifest.json
+  phase_e2_manifest: results/phase_e2/b2b/e2_manifest.json
+  g3p_confirmatory_decision: results/g3p_confirmatory/b2b/g3p_confirmatory_decision.json
+  g3p_final_decision: results/g3p_confirmatory/b2b/final/g3p_final_decision.json
+  official_variants:
+    aggregate: G1
+    behavior_aware: G2
+    structure_aware_u2s: G3-U2S
+  rejected_candidates:
+    G3-P: privacy_noninferiority_not_demonstrated_for_short_histories
+  recommender_test_status: unopened
+

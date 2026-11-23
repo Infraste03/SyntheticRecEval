@@ -7,6 +7,10 @@ analysis:
   output_dir: results/phase_e1/b2b
   pair_min_user_support: [1, 2]
   primary_real_cohort: validation_returning_users
+  basket_size_strata:
+    small_2_3: [2, 3]
+    medium_4_10: [4, 10]
+    large_11_plus: [11, null]
 
 protocol:
   train_end: "2027-12-20T23:59:59Z"

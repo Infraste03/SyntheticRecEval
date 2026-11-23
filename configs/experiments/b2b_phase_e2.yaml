@@ -1,0 +1,24 @@
+analysis:
+  name: b2b_phase_e2_behavioral_characterization_v1
+  dataset_config: configs/b2b.yaml
+  phase_d_config: configs/experiments/b2b_phase_d_release.yaml
+  phase_d_manifest: results/releases/b2b/phase_d_v1/release_manifest.json
+  phase_d_audit: results/releases/b2b/phase_d_v1/release_audit_summary.json
+  output_dir: results/phase_e2/b2b
+  cohorts:
+    all_users: [1, null]
+    orders_1_5: [1, 5]
+    orders_6_20: [6, 20]
+    orders_21_plus: [21, null]
+  recent_windows_days: [90, 365]
+  popularity_identity:
+    top_fractions: [0.01, 0.05, 0.10]
+    real_frequency_thresholds: [2, 5, 10]
+    weighted_spearman_weights: real_interaction_count
+
+protocol:
+  train_end: "2027-12-20T23:59:59Z"
+  validation_start: "2027-12-21T00:00:00Z"
+  validation_end: "2028-12-20T23:59:59Z"
+  test_start: "2028-12-21T00:00:00Z"
+  test_end: "2029-12-20T23:59:59Z"

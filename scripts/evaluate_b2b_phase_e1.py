@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from synthetic_rec_eval.data import load_b2b
 from synthetic_rec_eval.evaluation.temporal_pairs import (
-    basket_known_pair_metrics, fit_known_pairs_by_user_support,
+    basket_known_pair_metrics, basket_known_pair_metrics_by_size,
+    fit_known_pairs_by_user_support,
 )
 from synthetic_rec_eval.generators.common import file_sha256
 
@@ -28,6 +29,7 @@ METRIC_COLUMNS = [
     "known_pair_occurrence_rate",
     "training_catalog_item_rate",
 ]
+SIZE_METRIC_COLUMNS = ["baskets", *METRIC_COLUMNS]
 
 
 def load_yaml(path: Path) -> dict:
@@ -90,6 +92,18 @@ def evaluate(config_path: Path) -> None:
     supports = list(map(int, analysis["pair_min_user_support"]))
     if supports != [1, 2]:
         raise ValueError("E1 predeclares pair_min_user_support as exactly [1, 2]")
+    raw_strata = analysis["basket_size_strata"]
+    expected_strata = {
+        "small_2_3": [2, 3],
+        "medium_4_10": [4, 10],
+        "large_11_plus": [11, None],
+    }
+    if raw_strata != expected_strata:
+        raise ValueError(f"E1 basket-size strata changed: {raw_strata}")
+    strata = {
+        label: (int(bounds[0]), None if bounds[1] is None else int(bounds[1]))
+        for label, bounds in raw_strata.items()
+    }
     dataset_config_path = ROOT / analysis["dataset_config"]
     events, load_report = load_b2b(load_yaml(dataset_config_path))
     events["timestamp"] = pd.to_datetime(events.timestamp, utc=True)
@@ -114,6 +128,7 @@ def evaluate(config_path: Path) -> None:
     print("Fitting known unordered item pairs on real training only ...", flush=True)
     pair_sets, training_catalog = fit_known_pairs_by_user_support(training)
     real_rows = []
+    real_size_rows = []
     real_cohorts = {
         "validation_all_users": validation,
         "validation_returning_users": returning_validation,
@@ -127,13 +142,23 @@ def evaluate(config_path: Path) -> None:
                     frame, pair_sets[support], training_catalog
                 ),
             })
+            for stratum, values in basket_known_pair_metrics_by_size(
+                frame, pair_sets[support], training_catalog, strata
+            ).items():
+                real_size_rows.append({
+                    "source": "real_validation", "cohort": cohort,
+                    "min_user_support": support, "basket_size_stratum": stratum,
+                    **values,
+                })
     real_metrics = pd.DataFrame(real_rows)
+    real_size_metrics = pd.DataFrame(real_size_rows)
 
     artifacts = [
         item for item in phase_d["artifacts"]
         if item["variant"] != "real_training"
     ]
     synthetic_rows = []
+    synthetic_size_rows = []
     for index, artifact in enumerate(artifacts, start=1):
         path = Path(artifact["path"])
         if not path.exists():
@@ -158,7 +183,19 @@ def evaluate(config_path: Path) -> None:
                     frame, pair_sets[support], training_catalog
                 ),
             })
+            for stratum, values in basket_known_pair_metrics_by_size(
+                frame, pair_sets[support], training_catalog, strata
+            ).items():
+                synthetic_size_rows.append({
+                    "source": "synthetic_training_release",
+                    "variant": artifact["variant"], "label": artifact["label"],
+                    "seed": int(artifact["seed"]),
+                    "cohort": "synthetic_training_population",
+                    "min_user_support": support, "basket_size_stratum": stratum,
+                    **values,
+                })
     synthetic_metrics = pd.DataFrame(synthetic_rows)
+    synthetic_size_metrics = pd.DataFrame(synthetic_size_rows)
 
     primary_cohort = analysis["primary_real_cohort"]
     reference = real_metrics[real_metrics.cohort == primary_cohort].set_index(
@@ -192,11 +229,78 @@ def evaluate(config_path: Path) -> None:
             })
     summary = pd.DataFrame(summary_rows)
 
+    primary_size_reference = real_size_metrics[
+        real_size_metrics.cohort == primary_cohort
+    ].set_index(["min_user_support", "basket_size_stratum"])
+    all_size_reference = real_size_metrics[
+        real_size_metrics.cohort == "validation_all_users"
+    ].set_index(["min_user_support", "basket_size_stratum"])
+    size_summary_rows = []
+    for (variant, label, support, stratum), group in synthetic_size_metrics.groupby(
+        ["variant", "label", "min_user_support", "basket_size_stratum"],
+        sort=False,
+    ):
+        for metric in SIZE_METRIC_COLUMNS:
+            mean, half_width = mean_ci95(group[metric])
+            key = (support, stratum)
+            real_value = float(primary_size_reference.loc[key, metric])
+            real_all_value = float(all_size_reference.loc[key, metric])
+            size_summary_rows.append({
+                "variant": variant, "label": label,
+                "min_user_support": int(support),
+                "basket_size_stratum": stratum,
+                "metric": metric, "n_seeds": int(group.seed.nunique()),
+                "real_reference_cohort": primary_cohort,
+                "real_validation_primary": real_value,
+                "real_validation_all_users": real_all_value,
+                "synthetic_mean": mean,
+                "synthetic_std": float(group[metric].std(ddof=1)),
+                "synthetic_ci95_half_width": half_width,
+                "synthetic_minus_real": mean - real_value,
+                "absolute_difference": abs(mean - real_value),
+            })
+    size_summary = pd.DataFrame(size_summary_rows)
+
+    primary_metric = size_summary[
+        size_summary.metric == "any_known_pair_rate_multi_item"
+    ].copy()
+    basket_counts = size_summary[size_summary.metric == "baskets"].copy()
+    basket_counts = basket_counts.rename(columns={
+        "real_validation_primary": "real_baskets",
+        "synthetic_mean": "synthetic_baskets_mean",
+        "synthetic_std": "synthetic_baskets_std",
+    })[[
+        "variant", "label", "min_user_support", "basket_size_stratum",
+        "real_baskets", "synthetic_baskets_mean", "synthetic_baskets_std",
+    ]]
+    primary_metric = primary_metric.merge(
+        basket_counts,
+        on=["variant", "label", "min_user_support", "basket_size_stratum"],
+        how="left", validate="one_to_one",
+    )
+    primary_metric["closeness_rank"] = primary_metric.groupby(
+        ["min_user_support", "basket_size_stratum"]
+    ).absolute_difference.rank(method="min")
+    stability = primary_metric[[
+        "min_user_support", "basket_size_stratum", "label", "n_seeds",
+        "real_baskets", "synthetic_baskets_mean", "synthetic_baskets_std",
+        "real_validation_primary", "synthetic_mean", "synthetic_std",
+        "synthetic_ci95_half_width", "synthetic_minus_real",
+        "absolute_difference", "closeness_rank",
+    ]].copy()
+    stability["closest_to_real"] = stability.closeness_rank.eq(1.0)
+
     output = ROOT / analysis["output_dir"]
     output.mkdir(parents=True, exist_ok=True)
     real_metrics.to_csv(output / "e1_real_validation.csv", index=False)
+    real_size_metrics.to_csv(output / "e1_real_validation_by_size.csv", index=False)
     synthetic_metrics.to_csv(output / "e1_synthetic_by_seed.csv", index=False)
+    synthetic_size_metrics.to_csv(
+        output / "e1_synthetic_by_seed_by_size.csv", index=False
+    )
     summary.to_csv(output / "e1_comparison_summary.csv", index=False)
+    size_summary.to_csv(output / "e1_comparison_by_size.csv", index=False)
+    stability.to_csv(output / "e1_size_stability_summary.csv", index=False)
     pd.DataFrame([
         {
             "min_user_support": support,
@@ -229,6 +333,11 @@ def evaluate(config_path: Path) -> None:
             "pair_support": "number of distinct real training users",
             "primary_metric": "any_known_pair_rate_multi_item",
             "primary_real_cohort": primary_cohort,
+            "basket_size_strata": raw_strata,
+            "stability_definition": (
+                "rank absolute synthetic-real difference within each pair-support "
+                "and basket-size stratum; descriptive, not a tuning gate"
+            ),
         },
         "training": {
             "rows": int(len(training)),

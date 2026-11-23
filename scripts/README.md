@@ -20,6 +20,18 @@ Main entry points:
 - `evaluate_b2b_phase_e1.py`: post-freeze temporal validation of whether real
   validation baskets and frozen synthetic baskets contain item pairs learned
   exclusively from real training orders.
+- `evaluate_b2b_phase_e2.py`: post-freeze comparison of history length, recent
+  activity, popularity, and repeat behavior across real training and the frozen
+  G1/G2/G3-U2S releases, including the 1-5-order cohort.
+- `evaluate_b2b_g3p.py`: paired pilot of frozen-design G3-U2S and experimental
+  G3-P, which regularizes structural item selection toward real marginal item
+  frequencies without changing temporal or basket-size generation. Its
+  `--confirmatory` mode runs ten predeclared paired seeds and applies fixed gates.
+- `finalize_b2b_g3p.py`: combines the confirmatory fidelity/utility decision with
+  the repeated membership audit; only a joint PASS authorizes a versioned release.
+- `freeze_b2b_generators.py`: verifies immutable Phase-D artifacts and all post-freeze
+  evidence, records the rejected G3-P candidate, and authorizes recommender work only
+  from the official G1/G2/G3-U2S release.
 - `audit_b2b_membership_support_sensitivity.py`: repeated, activity-stratified
   membership attacks.
 

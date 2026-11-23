@@ -1,7 +1,8 @@
 import pandas as pd
 
 from synthetic_rec_eval.evaluation.temporal_pairs import (
-    basket_known_pair_metrics, fit_known_pairs_by_user_support,
+    basket_known_pair_metrics, basket_known_pair_metrics_by_size,
+    fit_known_pairs_by_user_support,
 )
 
 
@@ -34,4 +35,25 @@ def test_basket_metrics_keep_all_multi_item_and_catalog_eligible_denominators():
     assert metrics["baskets_with_known_pair"] == 1
     assert metrics["any_known_pair_rate_multi_item"] == 0.5
     assert metrics["any_known_pair_rate_pair_eligible"] == 1.0
+
+
+def test_basket_size_strata_use_disjoint_order_denominators():
+    candidate = pd.DataFrame({
+        "order_id": ["small"] * 2 + ["medium"] * 4 + ["large"] * 11,
+        "item_id": (
+            ["a", "b"]
+            + ["a", "b", "c", "d"]
+            + ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]
+        ),
+    })
+    result = basket_known_pair_metrics_by_size(
+        candidate, {("a", "b")}, set(candidate.item_id),
+        {"small_2_3": (2, 3), "medium_4_10": (4, 10),
+         "large_11_plus": (11, None)},
+    )
+    assert result["small_2_3"]["baskets"] == 1
+    assert result["medium_4_10"]["baskets"] == 1
+    assert result["large_11_plus"]["baskets"] == 1
+    assert all(values["any_known_pair_rate_multi_item"] == 1.0
+               for values in result.values())
 

@@ -123,3 +123,25 @@ def test_short_history_pooling_shrinks_only_eligible_profiles():
     assert pooled.loc[2, "recency_days"] == 50.0
     assert pooled.loc[2, "smoothed_repeat_rate"] == 0.8
 
+
+def test_marginal_popularity_is_explicitly_structure_only():
+    with pytest.raises(ValueError, match="only for structure_aware"):
+        B2BGenerator(
+            "behavior_aware", seed=1, marginal_popularity_strength=0.5
+        )
+    with pytest.raises(ValueError, match="cannot be negative"):
+        B2BGenerator(
+            "structure_aware", seed=1, marginal_popularity_strength=-0.1
+        )
+
+
+def test_g3p_preserves_schema_and_reports_calibration_metadata():
+    result = B2BGenerator(
+        "structure_aware", seed=29, marginal_popularity_strength=0.5
+    ).fit(b2b_fixture(), "2026-12-31").generate()
+    assert result.events.order_id.nunique() == b2b_fixture().order_id.nunique()
+    assert result.events.item_id.nunique() == b2b_fixture().item_id.nunique()
+    calibration = result.metadata["marginal_popularity_calibration"]
+    assert calibration["enabled"] is True
+    assert calibration["strength"] == 0.5
+

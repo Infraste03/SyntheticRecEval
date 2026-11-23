@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 from synthetic_rec_eval.evaluation import (
@@ -6,7 +7,9 @@ from synthetic_rec_eval.evaluation import (
     basket_neighbor_hit_rate_by_size, basket_order_mean_neighbor_hit_rate,
     fitted_neighbor_topk_macro_recall, neighbor_model_diagnostics,
 )
-from synthetic_rec_eval.generators.structure import fit_basket_neighbors
+from synthetic_rec_eval.generators.structure import (
+    choose_coherent_basket_neighbor, fit_basket_neighbors,
+)
 
 
 def test_basket_relational_metrics_distinguish_global_and_order_weighting():
@@ -65,3 +68,17 @@ def test_basket_neighbors_can_filter_single_user_relations():
     model = fit_basket_neighbors(events, min_user_support=2)
     assert set(model["a"][0]) == {"b"}
     assert "c" not in model
+
+
+def test_coherent_neighbor_accepts_marginal_candidate_weights():
+    model = {
+        "a": (
+            np.array(["b", "c"], dtype=object),
+            np.array([0.5, 0.5], dtype=float),
+        )
+    }
+    chosen = choose_coherent_basket_neighbor(
+        np.random.default_rng(7), model, {"a"}, lambda _item: True,
+        candidate_multiplier=lambda item: 0.0 if item == "b" else 1.0,
+    )
+    assert chosen == "c"

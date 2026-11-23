@@ -42,6 +42,8 @@ def run(
     supports: list[int], output_dir: str,
     u2s_pooling_strength: float | None = None,
     short_history_max_orders: int = 5,
+    g3p_strength: float | None = None,
+    g3p_paired_only: bool = False,
 ) -> None:
     config = _load_yaml(config_path)
     dataset_config = _load_yaml(config["experiment"]["dataset_config"])
@@ -74,13 +76,23 @@ def run(
                 pd.concat([members, nonmembers], ignore_index=True)
             )
 
-            variants = [
-                (f"G3-U{support}", int(support), 0.0)
-                for support in supports
-            ]
-            if u2s_pooling_strength is not None:
-                variants.append(("G3-U2S", 2, float(u2s_pooling_strength)))
-            for variant, support, pooling_strength in variants:
+            if g3p_paired_only:
+                variants = [
+                    ("G3-U2S", 2, float(u2s_pooling_strength), 0.0),
+                    ("G3-P", 2, float(u2s_pooling_strength), float(g3p_strength)),
+                ]
+            else:
+                variants = [
+                    (f"G3-U{support}", int(support), 0.0, 0.0)
+                    for support in supports
+                ]
+                if u2s_pooling_strength is not None:
+                    variants.append(("G3-U2S", 2, float(u2s_pooling_strength), 0.0))
+                if g3p_strength is not None:
+                    variants.append((
+                        "G3-P", 2, float(u2s_pooling_strength), float(g3p_strength)
+                    ))
+            for variant, support, pooling_strength, marginal_strength in variants:
                 run_seed = int(seed + repeat * 10_000 + fold * 100)
                 print(
                     f"  partition {repeat * folds + fold + 1}/{total_partitions} "
@@ -108,6 +120,7 @@ def run(
                     basket_neighbor_min_user_support=int(support),
                     short_history_pooling_strength=pooling_strength,
                     short_history_max_orders=int(short_history_max_orders),
+                    marginal_popularity_strength=marginal_strength,
                     precomputed_basket_neighbors=relation_model,
                 )
                 synthetic = generator.fit(members, train_end).generate().events
@@ -144,6 +157,7 @@ def run(
                         "variant": variant,
                         "short_history_pooling_strength": pooling_strength,
                         "short_history_max_orders": int(short_history_max_orders),
+                        "marginal_popularity_strength": marginal_strength,
                         "activity_stratum": stratum,
                         "members": int((subset_labels == 1).sum()),
                         "nonmembers": int((subset_labels == 0).sum()),
@@ -205,7 +219,7 @@ def run(
             1.96 * summary[f"{metric}_repeat_std"] / np.sqrt(summary.repeats)
         )
 
-    baseline = raw[raw.min_user_support == 1][
+    baseline = raw[raw.variant == "G3-U1"][
         ["repeat", "fold", "activity_stratum", "behavior_distance_auc",
          "behavior_nndr_auc", "item_jaccard_auc", "weighted_item_jaccard_auc"]
     ].rename(columns={
@@ -214,53 +228,69 @@ def run(
             "weighted_item_jaccard_auc",
         )
     })
-    paired = raw.merge(
-        baseline, on=["repeat", "fold", "activity_stratum"],
-        how="left", validate="many_to_one",
-    )
-    for metric in attack_metrics:
-        paired[f"delta_vs_u1_{metric}"] = paired[metric] - paired[f"u1_{metric}"]
-    paired_long = paired.melt(
-        id_vars=["repeat", "fold", "partition", "min_user_support", "variant",
-                 "activity_stratum", "members", "nonmembers"],
-        value_vars=[f"delta_vs_u1_{metric}" for metric in attack_metrics],
-        var_name="metric", value_name="delta_vs_u1",
-    )
-    paired_long["metric"] = paired_long.metric.str.removeprefix("delta_vs_u1_")
-    paired_repeat_means = paired_long.groupby(
-        ["repeat", "min_user_support", "variant", "activity_stratum", "metric"],
-        as_index=False,
-    ).delta_vs_u1.mean()
-    paired_summary = paired_long.groupby(
-        ["min_user_support", "variant", "activity_stratum", "metric"],
-        as_index=False,
-    ).agg(
-        partitions=("partition", "nunique"), delta_mean=("delta_vs_u1", "mean"),
-        delta_std=("delta_vs_u1", "std"), delta_min=("delta_vs_u1", "min"),
-        delta_max=("delta_vs_u1", "max"),
-    )
-    paired_repeat_uncertainty = paired_repeat_means.groupby(
-        ["min_user_support", "variant", "activity_stratum", "metric"],
-        as_index=False,
-    ).agg(
-        repeats=("repeat", "nunique"),
-        delta_repeat_std=("delta_vs_u1", "std"),
-    )
-    paired_summary = paired_summary.merge(
-        paired_repeat_uncertainty,
-        on=["min_user_support", "variant", "activity_stratum", "metric"],
-        how="left", validate="one_to_one",
-    )
-    paired_summary["delta_ci95_half_width"] = (
-        1.96 * paired_summary.delta_repeat_std / np.sqrt(paired_summary.repeats)
-    )
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
     raw.to_csv(output / "membership_support_folds.csv", index=False)
     repeat_means.to_csv(output / "membership_support_repeat_means.csv", index=False)
     summary.to_csv(output / "membership_support_summary.csv", index=False)
-    paired_long.to_csv(output / "membership_support_paired_differences.csv", index=False)
-    paired_summary.to_csv(output / "membership_support_paired_summary.csv", index=False)
+    if not baseline.empty:
+        paired = raw.merge(
+            baseline, on=["repeat", "fold", "activity_stratum"],
+            how="left", validate="many_to_one",
+        )
+        for metric in attack_metrics:
+            paired[f"delta_vs_u1_{metric}"] = paired[metric] - paired[f"u1_{metric}"]
+        paired_long = paired.melt(
+            id_vars=["repeat", "fold", "partition", "min_user_support", "variant",
+                     "activity_stratum", "members", "nonmembers"],
+            value_vars=[f"delta_vs_u1_{metric}" for metric in attack_metrics],
+            var_name="metric", value_name="delta_vs_u1",
+        )
+        paired_long["metric"] = paired_long.metric.str.removeprefix("delta_vs_u1_")
+        paired_long.to_csv(
+            output / "membership_support_paired_differences.csv", index=False
+        )
+
+    if {"G3-U2S", "G3-P"}.issubset(set(raw.variant)):
+        comparison_rows = []
+        keys = ["repeat", "fold", "partition", "activity_stratum"]
+        for metric in attack_metrics:
+            wide = raw.pivot(index=keys, columns="variant", values=metric)
+            delta = wide["G3-P"] - wide["G3-U2S"]
+            fold_rows = delta.rename("candidate_minus_baseline").reset_index()
+            fold_rows["metric"] = metric
+            comparison_rows.append(fold_rows)
+        g3p_paired = pd.concat(comparison_rows, ignore_index=True)
+        repeat_means_g3p = g3p_paired.groupby(
+            ["repeat", "activity_stratum", "metric"], as_index=False
+        ).candidate_minus_baseline.mean()
+        g3p_summary = g3p_paired.groupby(
+            ["activity_stratum", "metric"], as_index=False
+        ).agg(
+            partitions=("partition", "nunique"),
+            delta_mean=("candidate_minus_baseline", "mean"),
+            delta_std=("candidate_minus_baseline", "std"),
+            delta_min=("candidate_minus_baseline", "min"),
+            delta_max=("candidate_minus_baseline", "max"),
+        )
+        repeat_uncertainty_g3p = repeat_means_g3p.groupby(
+            ["activity_stratum", "metric"], as_index=False
+        ).agg(
+            repeats=("repeat", "nunique"),
+            delta_repeat_std=("candidate_minus_baseline", "std"),
+        )
+        g3p_summary = g3p_summary.merge(
+            repeat_uncertainty_g3p, on=["activity_stratum", "metric"],
+            how="left", validate="one_to_one",
+        )
+        g3p_summary["delta_ci95_half_width"] = (
+            1.96 * g3p_summary.delta_repeat_std / np.sqrt(g3p_summary.repeats)
+        )
+        g3p_summary["delta_ci95_upper"] = (
+            g3p_summary.delta_mean + g3p_summary.delta_ci95_half_width
+        )
+        g3p_paired.to_csv(output / "membership_g3p_paired_folds.csv", index=False)
+        g3p_summary.to_csv(output / "membership_g3p_paired_summary.csv", index=False)
     (output / "manifest.json").write_text(json.dumps({
         "scope": "empirical_user_level_membership_audit_no_formal_guarantee",
         "folds": int(folds), "repeats": int(repeats),
@@ -268,6 +298,8 @@ def run(
         "supports": list(map(int, supports)),
         "u2s_pooling_strength": u2s_pooling_strength,
         "short_history_max_orders": int(short_history_max_orders),
+        "g3p_strength": g3p_strength,
+        "g3p_paired_only": bool(g3p_paired_only),
         "training_users": int(training.user_id.nunique()),
         "test_window_used": False,
         "weighted_item_weights_source": "synthetic_release_only",
@@ -289,6 +321,11 @@ def main() -> None:
         help="Also audit G3-U2S with this non-negative partial-pooling strength",
     )
     parser.add_argument("--short-history-max-orders", type=int, default=5)
+    parser.add_argument("--g3p-strength", type=float)
+    parser.add_argument(
+        "--g3p-paired-only", action="store_true",
+        help="Audit only the paired G3-U2S and G3-P variants",
+    )
     parser.add_argument(
         "--output-dir",
         default="results/privacy_utility_sensitivity/b2b/membership_support",
@@ -304,10 +341,18 @@ def main() -> None:
         raise ValueError("--u2s-pooling-strength must be positive")
     if args.short_history_max_orders < 1:
         raise ValueError("--short-history-max-orders must be positive")
+    if args.g3p_strength is not None and args.g3p_strength <= 0:
+        raise ValueError("--g3p-strength must be positive")
+    if args.g3p_paired_only and (
+        args.u2s_pooling_strength is None or args.g3p_strength is None
+    ):
+        raise ValueError(
+            "--g3p-paired-only requires --u2s-pooling-strength and --g3p-strength"
+        )
     run(
         args.config, args.folds, args.repeats, args.seed,
         args.supports, args.output_dir, args.u2s_pooling_strength,
-        args.short_history_max_orders,
+        args.short_history_max_orders, args.g3p_strength, args.g3p_paired_only,
     )
 
 

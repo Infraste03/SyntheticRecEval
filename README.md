@@ -13,7 +13,7 @@ excluded from Git and must be reproduced locally.
 
 The current implementation supports two domains:
 
-- **B2B-Parts-Rec v1:** order data with multi-item baskets. Orders, baskets, and
+- **B2B-Parts-Rec:** order data with multi-item baskets. Orders, baskets, and
   customer-item interactions remain distinct analytical units.
 - **Amazon Reviews 2018, Prime Pantry:** review events with ratings and timestamps.
   Reviews are never treated as orders; positive-feedback thresholds and
@@ -247,10 +247,57 @@ and G3-U2S releases. It reports one- and two-user pair support, all and returnin
 validation customers, multi-item and catalog-eligible basket denominators, and
 paired summaries over the ten registered release seeds. This is descriptive
 post-freeze validation: it cannot change generator parameters or use the real test.
+The stability analysis repeats the primary comparison within fixed basket-size
+strata (`2-3`, `4-10`, and `11+` items) so that any-neighbor rates are not interpreted
+without accounting for the number of possible within-basket pairs.
 
 ```powershell
 & ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_phase_e1.py `
   --config configs\experiments\b2b_phase_e1.yaml
+```
+
+## Post-freeze behavioral characterization
+
+Phase E2 compares the frozen real training view with G1, G2, and G3-U2S across
+the ten registered release seeds. It predeclares all-user, 1-5-order, 6-20-order,
+and 21+-order cohorts and reports history length, recent activity, item popularity,
+and repeat behavior. Item-popularity comparisons use the fixed real-training
+catalog, including zero counts. Identity-sensitive robustness checks report exact
+top-1%, top-5%, and top-10% item overlap, rank correlation among items exceeding
+fixed real-frequency thresholds, and a real-frequency-weighted rank correlation.
+E2 is descriptive: it does not access validation or test events, change generator
+parameters, or select a release.
+
+G3-P is maintained as a separate, unreleased development candidate. It multiplies
+relational candidate scores by a square-root marginal-deficit factor learned from
+real training item frequencies. The default generator parameter is zero, preserving
+the frozen G3-U2S behavior; the pilot explicitly sets the factor strength to `0.5`.
+G3-P can replace G3 only after paired temporal, relational, popularity, and privacy
+checks, followed by a new versioned release.
+
+```powershell
+& ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_g3p.py `
+  --config configs\experiments\b2b_g3p_pilot.yaml
+```
+
+The confirmatory protocol uses ten new paired seeds. Its fixed gates bound increases
+in Phase-A absolute error and decreases in Phase-B structure, while requiring
+positive popularity improvements whose paired 95% confidence intervals exclude
+zero. A separate 5x5-fold user-level membership audit compares G3-P directly with
+G3-U2S for the 1-5-order cohort. The final decision requires both stages to pass.
+
+Before recommender experiments, the final generator freeze verifies the historical
+Phase-D audit and artifact hashes, E1/E2 leakage declarations, and the rejected G3-P
+decision. It never rebuilds or mutates the official release.
+
+```powershell
+& ".\.venv\Scripts\python.exe" scripts\freeze_b2b_generators.py `
+  --config configs\experiments\b2b_generator_freeze.yaml
+```
+
+```powershell
+& ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_phase_e2.py `
+  --config configs\experiments\b2b_phase_e2.yaml
 ```
 
 ## Tests

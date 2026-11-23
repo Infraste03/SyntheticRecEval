@@ -97,6 +97,19 @@ U2 -> U2S: effect of short-history behavioral pooling
 Every comparison uses paired seeds where possible. Results are aggregated across
 predeclared seeds rather than selecting a favorable run.
 
+## Final generator decision
+
+The recommender-facing release retains G1, G2, and G3-U2S. An experimental G3-P
+variant multiplied structural candidate scores by a square-root marginal-frequency
+deficit. Across ten new paired seeds it improved item-identity popularity and most
+relational metrics without materially degrading temporal fidelity. It was not
+promoted, because the repeated short-history membership audit did not demonstrate
+non-inferiority for the behavioral NNDR attack under the pre-specified `0.02` margin.
+
+G3-P is therefore a documented utility-privacy ablation, not a released generator.
+The decision margin, attack set, or random seeds were not changed after observing the
+result. The original G3-U2S Phase-D artifacts and hashes remain the official inputs.
+
 ## Scope and limitations
 
 - Generators cover histories; real future targets remain untouched.

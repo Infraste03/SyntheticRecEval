@@ -9,6 +9,19 @@ Changing this file after building a release invalidates its audit hash.
 It fixes training and validation windows, pair-support definitions, the returning-
 customer reference cohort, and the Phase-D release used for comparison.
 
+`experiments/b2b_phase_e2.yaml` registers the post-freeze behavioral
+characterization. It fixes the activity cohorts, recent-activity windows, temporal
+protocol, popularity-identity thresholds, and frozen Phase-D artifacts; changing
+these definitions creates a new analysis rather than silently replacing E2.
+
+`experiments/b2b_g3p_pilot.yaml` registers the separate G3-P development pilot.
+The original Phase-D release remains immutable; G3-P has no release status until
+it passes the temporal, relational, popularity, and privacy comparisons.
+
+`experiments/b2b_generator_freeze.yaml` records the final evidence chain and the
+official recommender-facing variants. It does not rebuild Phase D or overwrite its
+historical audit.
+
 YAML files define dataset locations, schema mappings, temporal cutoffs, generator
 parameters, output directories, and fixed random seeds.
 
