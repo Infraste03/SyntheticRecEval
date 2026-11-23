@@ -5,6 +5,10 @@ used as recommender inputs. It registers the common seeds, G1, G2, G3-U2S,
 the temporal protocol, the Phase-C decision, and the release output directory.
 Changing this file after building a release invalidates its audit hash.
 
+`experiments/b2b_phase_e1.yaml` registers the post-freeze temporal pair analysis.
+It fixes training and validation windows, pair-support definitions, the returning-
+customer reference cohort, and the Phase-D release used for comparison.
+
 YAML files define dataset locations, schema mappings, temporal cutoffs, generator
 parameters, output directories, and fixed random seeds.
 

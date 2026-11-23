@@ -10,6 +10,7 @@ Tests use small artificial datasets; no downloaded dataset is required. They cov
 - temporal, repeat, catalog, and relational invariants;
 - partial pooling and empirical privacy metrics.
 - Phase-D release schema, temporal, identifier, count, and content-hash invariants.
+- temporal known-pair support and basket-denominator definitions for Phase E1.
 
 Run from the repository root:
 

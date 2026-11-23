@@ -239,6 +239,20 @@ only from a Phase-D release whose audit status is `PASS`.
 The shared schema keeps an explicit provenance label: real events use `domain=b2b`,
 whereas generated events use `domain=b2b_synthetic`.
 
+## Post-freeze temporal structure validation
+
+Phase E1 fits unordered item pairs exclusively on real B2B training orders, then
+compares their presence in later real validation baskets and in the frozen G1, G2,
+and G3-U2S releases. It reports one- and two-user pair support, all and returning
+validation customers, multi-item and catalog-eligible basket denominators, and
+paired summaries over the ten registered release seeds. This is descriptive
+post-freeze validation: it cannot change generator parameters or use the real test.
+
+```powershell
+& ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_phase_e1.py `
+  --config configs\experiments\b2b_phase_e1.yaml
+```
+
 ## Tests
 
 ```powershell

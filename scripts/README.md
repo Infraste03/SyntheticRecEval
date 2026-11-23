@@ -17,6 +17,9 @@ Main entry points:
 - `release_b2b_phase_d.py`: build and audit immutable local B2B releases for
   recommender experiments, including provenance, hashes, leakage guards,
   schema/order invariants, and an exact replay check for one registered seed.
+- `evaluate_b2b_phase_e1.py`: post-freeze temporal validation of whether real
+  validation baskets and frozen synthetic baskets contain item pairs learned
+  exclusively from real training orders.
 - `audit_b2b_membership_support_sensitivity.py`: repeated, activity-stratified
   membership attacks.
 

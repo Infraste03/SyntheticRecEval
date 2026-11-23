@@ -1,0 +1,17 @@
+analysis:
+  name: b2b_phase_e1_temporal_pair_validation_v1
+  dataset_config: configs/b2b.yaml
+  phase_d_config: configs/experiments/b2b_phase_d_release.yaml
+  phase_d_manifest: results/releases/b2b/phase_d_v1/release_manifest.json
+  phase_d_audit: results/releases/b2b/phase_d_v1/release_audit_summary.json
+  output_dir: results/phase_e1/b2b
+  pair_min_user_support: [1, 2]
+  primary_real_cohort: validation_returning_users
+
+protocol:
+  train_end: "2027-12-20T23:59:59Z"
+  validation_start: "2027-12-21T00:00:00Z"
+  validation_end: "2028-12-20T23:59:59Z"
+  test_start: "2028-12-21T00:00:00Z"
+  test_end: "2029-12-20T23:59:59Z"
+
