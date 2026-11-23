@@ -210,6 +210,16 @@ Run repeated membership auditing:
 The manifests explicitly state that these are empirical disclosure-risk diagnostics,
 not formal anonymity or differential-privacy guarantees.
 
+## Prime Pantry generalization audit
+
+Prime Pantry is used as a secondary cross-domain check of the G1/G2 distinction.
+G3-T models review-day transitions only and is not interpreted as a basket model.
+The registered B2C release is audited for exact replay, distributional and temporal
+fidelity, rating behavior, preprocessing sensitivity, activity-stratified history
+similarity, and balanced five-fold membership inference.  See
+[`docs/prime_pantry_generalization.md`](docs/prime_pantry_generalization.md) for the
+fixed protocol and reproduction commands.
+
 ## Phase-D recommender-input release
 
 After the Phase-C privacy--utility decision is frozen, build the local B2B release

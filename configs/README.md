@@ -30,5 +30,7 @@ parameters, output directories, and fixed random seeds.
 - `experiments/b2b_generators.yaml`: leakage-safe B2B train/validation/test windows
   and generator settings.
 - `experiments/prime_pantry_generators.yaml`: corresponding B2C experiment.
+- `experiments/prime_pantry_generalization.yaml`: frozen cross-domain role,
+  registered artifacts, preprocessing sensitivity, and leakage-safe B2C protocol.
 
 Paths are relative to the repository root. New experiments should receive a new YAML file rather than silently changing the parameters of a completed experiment.

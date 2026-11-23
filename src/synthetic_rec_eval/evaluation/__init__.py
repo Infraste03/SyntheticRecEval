@@ -16,6 +16,12 @@ from .privacy import (
     roc_auc, standardized_nearest_distance_ratios,
     standardized_nearest_distances, user_item_sets,
 )
+from .review_generalization import (
+    exact_item_set_history_copy_rate, exact_review_pattern_copy_rate,
+    jensen_shannon_distance, ks_distance, prime_behavior_metrics,
+    prime_user_profiles, profile_distribution_distances,
+    review_activity_stratum, wasserstein_1d,
+)
 
 __all__ = [
     "b2b_fidelity_metrics", "prime_pantry_fidelity_metrics",
@@ -31,5 +37,9 @@ __all__ = [
     "roc_auc", "standardized_nearest_distance_ratios",
     "standardized_nearest_distances",
     "user_item_sets",
+    "exact_item_set_history_copy_rate", "exact_review_pattern_copy_rate",
+    "ks_distance", "prime_behavior_metrics", "prime_user_profiles",
+    "profile_distribution_distances", "jensen_shannon_distance",
+    "review_activity_stratum", "wasserstein_1d",
 ]
 

@@ -34,6 +34,12 @@ Main entry points:
   from the official G1/G2/G3-U2S release.
 - `audit_b2b_membership_support_sensitivity.py`: repeated, activity-stratified
   membership attacks.
+- `consolidate_prime_pantry_generalization.py`: validate and exactly replay the
+  registered Prime Pantry G1/G2 artifacts; G3-T remains exploratory.
+- `audit_prime_pantry_extended.py`: distributional, temporal, rating, seed-stability,
+  and activity-stratified history-similarity diagnostics for the B2C study.
+- `audit_prime_pantry_membership.py`: balanced activity-stratified shadow membership
+  audit for Prime Pantry G1/G2.
 
 Run scripts from the repository root so relative configuration paths resolve
 correctly. Use `--help` for arguments. Long-running scripts print progress and write

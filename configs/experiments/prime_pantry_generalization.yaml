@@ -1,0 +1,21 @@
+consolidation:
+  name: prime_pantry_generalization_v1
+  dataset_config: configs/prime_pantry.yaml
+  generator_config: configs/experiments/prime_pantry_generators.yaml
+  artifacts_dir: results/synthetic/prime_pantry
+  verification_summary: results/prime_pantry/summary.json
+  output_dir: results/releases/prime_pantry/generalization_v1
+  official_variants: [aggregate, behavior_aware]
+  exploratory_variants: [structure_aware]
+  replay_seed: 2101
+  primary_preprocessing: raw
+  sensitivity_preprocessing: complete_record_deduplication
+  positive_interaction_definition: deferred_to_recommender_protocol
+  privacy_scope: descriptive_copying_and_history_linkability
+
+protocol:
+  train_end: "2016-10-02T23:59:59Z"
+  validation_start: "2016-10-03T00:00:00Z"
+  validation_end: "2017-10-02T23:59:59Z"
+  test_start: "2017-10-03T00:00:00Z"
+  test_end: "2018-10-02T23:59:59Z"
