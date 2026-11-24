@@ -1,0 +1,124 @@
+experiment:
+  name: b2b_recommender_evaluation_v1
+  domain: b2b
+  dataset_config: configs/b2b.yaml
+  generator_freeze_config: configs/experiments/b2b_generator_freeze.yaml
+  release_config: configs/experiments/b2b_phase_d_release.yaml
+  release_dir: results/releases/b2b/phase_d_v1
+  output_dir: results/recommenders/b2b/v1
+  test_status: sealed
+
+protocol:
+  train_end: "2027-12-20T23:59:59Z"
+  validation_start: "2027-12-21T00:00:00Z"
+  validation_end: "2028-12-20T23:59:59Z"
+  test_start: "2028-12-21T00:00:00Z"
+  test_end: "2029-12-20T23:59:59Z"
+  primary_query: first_test_order_per_real_training_user
+  same_timestamp_order_policy: union_target_items_preserve_order_ids
+  query_history: all_real_orders_strictly_before_target
+  primary_task: repeat_inclusive
+  full_catalog_ranking: true
+  catalog: distinct_items_in_real_training
+  out_of_catalog_targets: report_as_coverage_failure
+
+sources:
+  real:
+    label: Real
+  aggregate:
+    label: G1
+  behavior_aware:
+    label: G2
+  structure_aware_u2s:
+    label: G3-U2S
+  synthetic_seeds: [3101, 3102, 3103, 3104, 3105, 3106, 3107, 3108, 3109, 3110]
+
+cohorts:
+  definition_time: training_cutoff
+  orders_1_5: [1, 5]
+  orders_6_20: [6, 20]
+  orders_21_plus: [21, null]
+
+models:
+  global_popularity:
+    source_independent_reference: false
+  personal_history_frequency:
+    source_independent_reference: true
+  recency_popularity:
+    half_life_days: [30, 90, 180, 365, 730]
+  basket_item_knn:
+    query_baskets: 1
+    # Grid amended after the first R2 pilot selected the previous lower
+    # boundary (k=20). Values 5 and 10 test whether a sparser neighbourhood
+    # is preferable; this amendment is frozen before inspecting their scores.
+    neighbor_k: [5, 10, 20, 50, 100, 200]
+    shrinkage: [0, 10, 50, 100]
+    similarity: cosine
+  bpr_mf:
+    embedding_size: [16, 32, 64]
+    learning_rate: [0.001, 0.005, 0.01]
+    regularization: [0.0001, 0.001, 0.01]
+    epochs: [50, 100, 200]
+    negative_samples_per_positive: 1
+    search: seeded_random
+    search_budget: 40
+    fold_in:
+      steps: [10, 25, 50]
+      learning_rate: [0.005, 0.01, 0.05]
+      regularization: [0.001, 0.01, 0.1]
+      freeze_item_parameters: true
+      use_for_real_source: true
+  tifu_knn:
+    group_size: [3, 5, 10]
+    within_group_decay: [0.7, 0.9]
+    across_group_decay: [0.7, 0.9]
+    personal_weight: [0.3, 0.5, 0.7]
+    neighbors: [10, 20, 50, 100]
+    exclude_target_self_from_real_pool: true
+
+selection:
+  source: real_training_and_real_validation
+  transfer_selected_configuration_to_synthetic_sources: true
+  primary_metric: ndcg_at_10
+  first_tiebreak: recall_at_10
+  final_tiebreak: stronger_regularization_or_simpler_configuration
+  test_may_select_or_modify_models: false
+
+evaluation:
+  cutoffs: [5, 10, 20]
+  primary_metrics: [recall_at_10, ndcg_at_10]
+  complementary_metrics:
+    - hit_rate
+    - map_at_10
+    - user_coverage
+    - target_catalog_coverage
+    - recommendation_catalog_coverage
+    - average_recommended_item_popularity
+    - repeat_target_recall
+    - novel_target_recall
+  macro_unit: real_user
+
+uncertainty:
+  bpr_model_seeds: [4101, 4102, 4103]
+  bootstrap_seed: 5201
+  bootstrap_resamples: 5000
+  confidence_level: 0.95
+  paired_on: real_user
+
+comparative_validity:
+  metrics:
+    - absolute_gap_from_real
+    - relative_gap_from_real
+    - spearman_model_rank
+    - kendall_model_rank
+    - best_model_agreement
+    - pairwise_conclusion_agreement
+    - rank_reversals
+  exclude_source_independent_models_from_rank_correlation: true
+
+sensitivity_after_primary:
+  - novel_only
+  - rolling_temporal
+  - source_specific_equal_budget_tuning
+  - tifu_with_last_basket_transition
+  - fpmc_if_time_permits
