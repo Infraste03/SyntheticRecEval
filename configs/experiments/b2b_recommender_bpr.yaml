@@ -1,0 +1,48 @@
+experiment:
+  name: b2b_bpr_r3_v1
+  protocol_config: configs/experiments/b2b_recommender_protocol.yaml
+  r2_freeze_decision: results/recommenders/b2b/v1/r2/freeze/r2_freeze_decision.json
+  output_dir: results/recommenders/b2b/v1/r3
+
+selection:
+  source: real_training_to_real_validation
+  primary_metric: ndcg_at_10
+  first_tiebreak: recall_at_10
+  model_seed: 4101
+  robustness_model_seeds: [4101, 4102, 4103]
+  robustness_top_configurations: 3
+  batch_size: 4096
+  # Explicit, predeclared candidates avoid an unnecessarily large Cartesian grid.
+  model_candidates:
+    - {embedding_size: 16, learning_rate: 0.01, regularization: 0.0001, epochs: 30}
+    - {embedding_size: 16, learning_rate: 0.01, regularization: 0.001, epochs: 60}
+    - {embedding_size: 16, learning_rate: 0.03, regularization: 0.001, epochs: 30}
+    - {embedding_size: 16, learning_rate: 0.03, regularization: 0.01, epochs: 60}
+    - {embedding_size: 32, learning_rate: 0.01, regularization: 0.0001, epochs: 30}
+    - {embedding_size: 32, learning_rate: 0.01, regularization: 0.001, epochs: 60}
+    - {embedding_size: 32, learning_rate: 0.03, regularization: 0.001, epochs: 30}
+    - {embedding_size: 32, learning_rate: 0.03, regularization: 0.01, epochs: 60}
+  initial_fold_in:
+    optimizer: full_batch_backtracking
+    regularization: 0.1
+    max_iterations: 500
+    min_iterations: 10
+    tolerance: 0.000001
+    patience: 5
+    negatives_per_positive: 5
+    initial_step_size: 1.0
+  # Final refinement caps, frozen before observing these results.
+  epoch_refinement: [30, 60, 100]
+  fold_in_regularization_candidates: [0.01, 0.1, 0.3]
+
+pilot:
+  generator_seed: 3101
+  model_seed: 4101
+  required_variants: [real_training, aggregate, behavior_aware, structure_aware_u2s]
+
+confirmatory:
+  generator_seeds: [3101, 3102, 3103, 3104, 3105, 3106, 3107, 3108, 3109, 3110]
+  model_seeds: [4101, 4102, 4103]
+  bootstrap_seed: 6201
+  bootstrap_resamples: 5000
+  test_status: sealed
