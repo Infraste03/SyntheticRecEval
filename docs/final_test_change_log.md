@@ -13,3 +13,14 @@ statistics, while omitting them only from catalog-indexed TIFU history vectors.
 This matches the existing BPR fold-in treatment. No generator, hyperparameter,
 metric, task, seed, target, or eligibility rule changed. The failed execution
 did not produce a final manifest or completed test analysis.
+
+## 2026-11-25 — Dependency-free rank-correlation reporting
+
+All 279 final conditions completed, after which reporting stopped because
+Pandas delegates Spearman and Kendall correlations to the optional SciPy
+package, which is not a declared project dependency. The runner now computes
+Spearman correlation and Kendall tau-b directly with NumPy. This changes only
+the final model-order agreement table. Completed condition artifacts are reused
+only when all scientific metadata fields match; solely the runner file hash may
+differ for this audited reporting-only correction. No model is refitted and no
+metric, target, seed, hyperparameter, or statistical comparison changes.

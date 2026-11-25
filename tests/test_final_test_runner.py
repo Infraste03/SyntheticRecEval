@@ -29,6 +29,15 @@ def test_condition_identifier_is_order_independent_and_sensitive():
     assert left != changed
 
 
+def test_rank_correlations_do_not_require_scipy_and_handle_reverse_order():
+    spearman, kendall = MODULE.rank_correlations([1, 2, 3, 4], [1, 2, 3, 4])
+    assert spearman == 1.0
+    assert kendall == 1.0
+    spearman, kendall = MODULE.rank_correlations([1, 2, 3, 4], [4, 3, 2, 1])
+    assert spearman == -1.0
+    assert kendall == -1.0
+
+
 def test_runner_requires_lock_and_declares_resume_and_no_selection_code():
     source = (ROOT / "scripts/run_b2b_final_test.py").read_text(encoding="utf-8")
     assert "final_test_execution_authorized" in source
@@ -42,3 +51,30 @@ def test_tifu_final_histories_are_filtered_to_frozen_training_catalog():
     assert "catalog_histories" in source
     assert "history.item_id.astype(str).isin(catalog)" in source
     assert "queries, catalog_histories, catalog" in source
+
+
+def test_reporting_only_resume_ignores_only_runner_hash():
+    import shutil
+    tmp_path = ROOT / "results" / ".test_reporting_only_resume"
+    if tmp_path.exists():
+        shutil.rmtree(tmp_path)
+    tmp_path.mkdir(parents=True)
+    old = {
+        "protocol_sha256": "protocol", "runner_sha256": "old",
+        "model": "x", "variant": "real_training", "generator_seed": None,
+    }
+    key = MODULE.condition_id(old)
+    (tmp_path / f"{key}.json").write_text(
+        __import__("json").dumps({"condition": old}), encoding="utf-8"
+    )
+    import pandas as pd
+    pd.DataFrame({"query_id": ["q"]}).to_parquet(tmp_path / f"{key}.parquet")
+    new = {**old, "runner_sha256": "new"}
+    try:
+        path, reused = MODULE.save_or_reuse(
+            tmp_path, new, lambda: (_ for _ in ()).throw(AssertionError("rebuilt")), True
+        )
+        assert reused
+        assert path.name == f"{key}.parquet"
+    finally:
+        shutil.rmtree(tmp_path)

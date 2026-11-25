@@ -104,6 +104,20 @@ def save_or_reuse(root, metadata, build, resume):
         existing = json.loads(meta_path.read_text(encoding="utf-8"))
         if existing.get("condition") == metadata:
             return data_path, True
+    if resume:
+        # A reporting-only runner correction may change runner_sha256 after
+        # every scientific condition has completed. Reuse is allowed only
+        # when every condition field except that code hash is identical.
+        comparable = {k: v for k, v in metadata.items() if k != "runner_sha256"}
+        for candidate_meta in root.glob("*.json"):
+            existing = json.loads(candidate_meta.read_text(encoding="utf-8"))
+            existing_condition = existing.get("condition", {})
+            existing_comparable = {
+                k: v for k, v in existing_condition.items() if k != "runner_sha256"
+            }
+            candidate_data = candidate_meta.with_suffix(".parquet")
+            if existing_comparable == comparable and candidate_data.exists():
+                return candidate_data, True
     frame = build()
     if frame.empty or frame.query_id.nunique() == 0:
         raise RuntimeError(f"Empty final condition: {metadata}")
@@ -130,6 +144,38 @@ def holm_adjust(p_values):
     return adjusted
 
 
+def rank_correlations(left, right):
+    """Return Spearman rho and Kendall tau-b without optional SciPy."""
+    x = np.asarray(left, dtype=float)
+    y = np.asarray(right, dtype=float)
+    if x.shape != y.shape or x.ndim != 1 or len(x) < 2:
+        raise ValueError("Rank vectors must be aligned one-dimensional arrays")
+    x_centered, y_centered = x - x.mean(), y - y.mean()
+    denominator = np.sqrt(np.sum(x_centered ** 2) * np.sum(y_centered ** 2))
+    spearman = float(np.sum(x_centered * y_centered) / denominator) if denominator else np.nan
+    concordant = discordant = ties_x = ties_y = 0
+    for i in range(len(x)):
+        for j in range(i + 1, len(x)):
+            dx, dy = np.sign(x[i] - x[j]), np.sign(y[i] - y[j])
+            if dx == 0 and dy != 0:
+                ties_x += 1
+            elif dy == 0 and dx != 0:
+                ties_y += 1
+            elif dx * dy > 0:
+                concordant += 1
+            elif dx * dy < 0:
+                discordant += 1
+    tau_denominator = np.sqrt(
+        (concordant + discordant + ties_x) *
+        (concordant + discordant + ties_y)
+    )
+    kendall = (
+        float((concordant - discordant) / tau_denominator)
+        if tau_denominator else np.nan
+    )
+    return spearman, kendall
+
+
 def ranking_agreement(summary):
     primary = summary[
         (summary.task == "repeat_allowed") & (summary.cohort == "all")
@@ -148,6 +194,9 @@ def ranking_agreement(summary):
         real_best = table.Real.idxmax()
         for source in ("G1", "G2", "G3-U2S"):
             source_rank = table[source].rank(ascending=False, method="average")
+            spearman, kendall = rank_correlations(
+                real_rank.to_numpy(), source_rank.to_numpy()
+            )
             pairs = 0
             agreements = 0
             models = list(table.index)
@@ -162,8 +211,8 @@ def ranking_agreement(summary):
                         reversals.append(f"{left}|{right}")
             rows.append({
                 "metric": metric, "source": source, "models": len(table),
-                "spearman": float(real_rank.corr(source_rank, method="spearman")),
-                "kendall": float(real_rank.corr(source_rank, method="kendall")),
+                "spearman": spearman,
+                "kendall": kendall,
                 "real_best_model": real_best, "source_best_model": table[source].idxmax(),
                 "best_model_agreement": real_best == table[source].idxmax(),
                 "pairwise_order_agreement": agreements / pairs if pairs else np.nan,
