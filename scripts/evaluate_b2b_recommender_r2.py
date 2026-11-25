@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import sys
 
 import numpy as np
@@ -86,7 +86,22 @@ def source_artifacts(config: dict, catalog: set[str], checks: list[dict]):
     frames = []
     train_end = pd.to_datetime(config["protocol"]["train_end"], utc=True)
     for artifact in artifacts:
-        path = Path(artifact["path"])
+        registered_path = str(artifact["path"])
+        path = Path(registered_path)
+        if not path.exists():
+            if "\\" in registered_path:
+                windows_path = PureWindowsPath(registered_path)
+                parts = windows_path.parts
+                release_name = manifest_path.parent.name
+                positions = [i for i, part in enumerate(parts) if part == release_name]
+                relative_parts = (
+                    parts[positions[-1] + 1:] if positions else (windows_path.name,)
+                )
+                portable_path = manifest_path.parent.joinpath(*relative_parts)
+            else:
+                portable_path = manifest_path.parent / path.name
+            if portable_path.exists():
+                path = portable_path
         if not path.exists() or file_sha256(path) != artifact["file_sha256"]:
             raise RuntimeError(f"Missing or modified Phase-D artifact: {path}")
         frame = pd.read_parquet(path)
@@ -361,12 +376,13 @@ def paired_two_level_bootstrap(
     return pd.DataFrame(rows)
 
 
-def run(config_path: str) -> None:
+def run(config_path: str, output_dir: str | Path | None = None) -> None:
     config_file = Path(config_path)
     config = load_yaml(config_file)
     experiment, protocol = config["experiment"], config["protocol"]
     output_root = Path(experiment["output_dir"])
-    r0_dir, r1_dir, r2_dir = output_root / "r0", output_root / "r1", output_root / "r2"
+    r0_dir, r1_dir = output_root / "r0", output_root / "r1"
+    r2_dir = Path(output_dir) if output_dir is not None else output_root / "r2"
     r2_dir.mkdir(parents=True, exist_ok=True)
     checks: list[dict] = []
 
@@ -613,8 +629,12 @@ def main() -> None:
     parser.add_argument(
         "--config", default="configs/experiments/b2b_recommender_protocol.yaml"
     )
+    parser.add_argument(
+        "--output-dir",
+        help="Optional isolated R2 output directory for cross-platform replication.",
+    )
     args = parser.parse_args()
-    run(args.config)
+    run(args.config, args.output_dir)
 
 
 if __name__ == "__main__":

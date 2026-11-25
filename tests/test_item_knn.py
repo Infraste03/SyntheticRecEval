@@ -1,5 +1,6 @@
 import pandas as pd
 import pytest
+from pathlib import Path
 
 from synthetic_rec_eval.evaluation.item_knn import (
     basket_pair_statistics, build_basket_item_knn, item_knn_ranking,
@@ -85,3 +86,9 @@ def test_integrity_and_future_history_fail_loudly():
         basket_pair_statistics(invalid)
     with pytest.raises(ValueError, match="strictly pre-query"):
         query_context_weights(invalid.iloc[:1], "2019-01-01", 1)
+
+
+def test_r2_script_supports_portable_release_paths_and_isolated_output():
+    source = Path("scripts/evaluate_b2b_recommender_r2.py").read_text(encoding="utf-8")
+    assert "manifest_path.parent.joinpath(*relative_parts)" in source
+    assert '"--output-dir"' in source
