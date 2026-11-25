@@ -1,0 +1,41 @@
+experiment:
+  name: b2b_tifu_knn_r4_v1
+  protocol_config: configs/experiments/b2b_recommender_protocol.yaml
+  release_dir: results/releases/b2b/phase_d_v1
+  output_dir: results/recommenders/b2b/v1/r4
+  test_status: sealed
+
+selection:
+  source: real_training_to_real_validation
+  primary_metric: ndcg_at_10
+  first_tiebreak: recall_at_10
+  # Predeclared compact grid. It is selected once on Real and transferred unchanged.
+  group_size: [3, 5, 10]
+  within_group_decay: [0.7, 0.9]
+  across_group_decay: [0.7, 0.9]
+  personal_weight: [0.3, 0.5, 0.7]
+  neighbors: [10, 20, 50, 100]
+  exclude_same_user_id_from_all_sources: true
+
+refinement:
+  # Declared after the initial Real-only search placed temporal decay and
+  # personal weight on the upper boundary. Synthetic sources remain unseen.
+  reason: initial_real_only_optimum_on_upper_temporal_boundaries
+  group_size: [3, 10, 20]
+  within_group_decay: [0.9, 0.95, 1.0]
+  across_group_decay: [0.9, 0.95, 1.0]
+  personal_weight: [0.5, 0.7, 0.9]
+  neighbors: [5, 10, 20, 50]
+  stability_top_configurations: 20
+  bootstrap_resamples: 5000
+  bootstrap_seed: 7101
+
+pilot:
+  generator_seed: 3101
+  required_variants: [real_training, aggregate, behavior_aware, structure_aware_u2s]
+
+confirmatory:
+  generator_seeds: [3101, 3102, 3103, 3104, 3105, 3106, 3107, 3108, 3109, 3110]
+  bootstrap_seed: 7201
+  bootstrap_resamples: 5000
+  test_status: sealed

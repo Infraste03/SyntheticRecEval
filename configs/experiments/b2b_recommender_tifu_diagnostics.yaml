@@ -1,0 +1,9 @@
+# Frozen after the Real-only bootstrap and before confirmatory generator seeds.
+# This separate file preserves the hash of the selection configuration.
+neighbor_only_personal_weight: 0.0
+bootstrap_runner_up:
+  group_size: 10
+  within_group_decay: 0.95
+  across_group_decay: 0.9
+  personal_weight: 0.5
+  neighbors: 5
