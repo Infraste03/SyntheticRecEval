@@ -35,3 +35,10 @@ def test_runner_requires_lock_and_declares_resume_and_no_selection_code():
     assert "protocol changed after lock" in source
     assert 'parser.add_argument("--resume"' in source
     assert "hyperparameter_selection" not in source
+
+
+def test_tifu_final_histories_are_filtered_to_frozen_training_catalog():
+    source = (ROOT / "scripts/run_b2b_final_test.py").read_text(encoding="utf-8")
+    assert "catalog_histories" in source
+    assert "history.item_id.astype(str).isin(catalog)" in source
+    assert "queries, catalog_histories, catalog" in source

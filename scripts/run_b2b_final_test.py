@@ -200,6 +200,16 @@ def run(config_path, resume=False):
     )])
     histories = histories_for_queries(analytical, queries)
     catalog = query_bundle.catalog
+    # Real inference histories can contain items first observed during
+    # validation. Frozen recommenders operate in the real-training catalog,
+    # so those items are retained in the audit/query data but omitted only
+    # from catalog-indexed model representations.
+    catalog_histories = {
+        query_id: history[history.item_id.astype(str).isin(catalog)].copy()
+        for query_id, history in histories.items()
+    }
+    if any(history.empty for history in catalog_histories.values()):
+        raise RuntimeError("An eligible final query has no in-catalog history")
     real_training = query_bundle.training_events
     real_popularity = global_popularity_scores(real_training).reindex(
         sorted(catalog), fill_value=0.0
@@ -284,7 +294,7 @@ def run(config_path, resume=False):
                     parameters["within_group_decay"], parameters["across_group_decay"],
                 )
                 evaluated = evaluate_tifu(
-                    model, source, variant, seed_value, queries, histories, catalog,
+                    model, source, variant, seed_value, queries, catalog_histories, catalog,
                     real_popularity, parameters,
                     tasks=("repeat_allowed", "unseen_only"),
                 )
@@ -382,6 +392,8 @@ def run(config_path, resume=False):
         ("pretest_lock_passed", lock["status"] == "PASS"),
         ("protocol_hash_unchanged", lock["protocol_sha256"] == file_sha256(config_path)),
         ("all_query_checks_passed", query_bundle.checks.status.eq("PASS").all()),
+        ("all_model_histories_have_in_catalog_event",
+         all(not history.empty for history in catalog_histories.values())),
         ("all_planned_conditions_complete", len(condition_paths) == planned),
         ("all_rankings_have_metrics", not per_user.empty and per_user.query_id.nunique() == len(queries)),
         ("bpr_fold_in_converged", per_user.loc[per_user.model == "bpr_mf", "fold_in_converged"].all()),
