@@ -42,7 +42,7 @@ flowchart LR
 
 | Domain | Dataset | Observed unit | Role in the study |
 |---|---|---|---|
-| B2B | B2B-Parts-Rec v1 | Orders with observed multi-item baskets | Main generator, relational, privacy, and recommender study |
+| B2B | B2B-Parts-Rec | Orders with observed multi-item baskets | Main generator, relational, privacy, and recommender study |
 | B2C | Amazon Reviews 2018 Prime Pantry | Timestamped reviews with ratings | Cross-domain generalization of G1 and G2 |
 
 Prime Pantry reviews are never converted into artificial orders or baskets. The B2C
@@ -76,9 +76,10 @@ not provide a formal anonymity guarantee.
 - Non-significant synthetic-real differences are reported as absence of detected
   difference, not as proof of equivalence.
 
-![B2B recommender performance](docs/assets/b2b_primary_performance.png)
-
-![B2B model-ranking agreement](docs/assets/b2b_ranking_agreement.png)
+<p align="center">
+  <img src="docs/assets/b2b_primary_performance.png" width="48%">
+  <img src="docs/assets/b2b_ranking_agreement.png" width="48%">
+</p>
 
 The privacy analysis protects the complete customer history as the membership unit.
 It combines copying diagnostics, item-set attacks, behavioral distances, NNDR, and
@@ -109,9 +110,10 @@ evaluated on the same future real review events.
 - Item-kNN ranked first on real validation, while BPR ranked first on real test,
   showing meaningful temporal drift.
 
-![Prime Pantry recommender performance](docs/assets/b2c_primary_performance.png)
-
-![Prime Pantry validation-to-test drift](docs/assets/b2c_validation_test_drift.png)
+<p align="center">
+  <img src="docs/assets/b2c_primary_performance.png" width="48%">
+  <img src="docs/assets/b2c_validation_test_drift.png" width="48%">
+</p>
 
 ## Experimental safeguards
 
@@ -176,7 +178,7 @@ The direct alternative is `pip install -r requirements.txt`.
 
 The datasets are not redistributed by this repository.
 
-### B2B-Parts-Rec v1
+### B2B-Parts-Rec
 
 Download the six original CSV files from
 [Zenodo record 19492687](https://zenodo.org/records/19492687) and place them unchanged
@@ -319,8 +321,3 @@ results/paper/prime_pantry/
 - [Prime Pantry generalization protocol](docs/prime_pantry_generalization.md)
 - [Configuration guide](configs/README.md)
 - [Script reference](scripts/README.md)
-
-## Citation
-
-A paper citation will be added after publication. Until then, please cite the
-repository URL and the specific Git tag or commit used in the experiment.
