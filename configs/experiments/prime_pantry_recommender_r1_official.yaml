@@ -1,0 +1,22 @@
+experiment:
+  name: prime_pantry_recommender_r1b_official_v1
+  protocol_config: configs/experiments/prime_pantry_recommender_protocol.yaml
+  r0_dir: results/recommenders/prime_pantry/v1/r0
+  r0_lock_decision: results/recommenders/prime_pantry/v1/r0_lock/r0_lock_decision.json
+  r1a_config: configs/experiments/prime_pantry_recommender_r1_selection.yaml
+  r1a_lock: results/recommenders/prime_pantry/v1/r1_selection_lock/r1a_selection_lock.json
+  r1a_candidates: results/recommenders/prime_pantry/v1/r1_selection_lock/r1a_real_selection_candidates.csv
+  synthetic_dir: results/synthetic/prime_pantry
+  output_dir: results/recommenders/prime_pantry/v1/r1_official
+  test_status: sealed
+
+evaluation:
+  cutoff_k: 10
+  models: [global_popularity, time_decayed_popularity]
+  sources: [real_training, G1_aggregate, G2_behavior_aware]
+  tasks: [repeat_allowed, unseen_only]
+  generator_seeds: [2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110]
+  metrics: [recall_at_10, ndcg_at_10, hit_rate_at_10, map_at_10]
+  hyperparameters_must_come_from_r1a_lock: true
+  no_selection_permitted: true
+  g3_t_excluded_from_confirmatory_r1: true

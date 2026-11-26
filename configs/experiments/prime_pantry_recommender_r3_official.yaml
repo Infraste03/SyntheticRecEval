@@ -1,0 +1,29 @@
+experiment:
+  protocol_config: configs/experiments/prime_pantry_recommender_protocol.yaml
+  r0_dir: results/recommenders/prime_pantry/v1/r0
+  r3a_config: configs/experiments/prime_pantry_recommender_r3_refinement.yaml
+  r3a_lock: results/recommenders/prime_pantry/v1/r3_selection_refinement/r3a_selection_lock.json
+  synthetic_dir: results/synthetic/prime_pantry
+  output_dir: results/recommenders/prime_pantry/v1/r3_official
+  test_status: sealed
+model:
+  embedding_size: 32
+  learning_rate: 0.01
+  regularization: 0.01
+  epochs: 60
+  batch_size: 4096
+  model_seeds: [4101, 4102, 4103]
+evaluation:
+  tasks: [repeat_allowed, unseen_only]
+  generator_seeds: [2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110]
+  no_selection_permitted: true
+  g3_t_excluded: true
+fold_in:
+  optimizer: full_batch_backtracking
+  regularization: 0.1
+  max_iterations: 500
+  min_iterations: 10
+  tolerance: 0.000001
+  patience: 5
+  negatives_per_positive: 5
+  initial_step_size: 1.0

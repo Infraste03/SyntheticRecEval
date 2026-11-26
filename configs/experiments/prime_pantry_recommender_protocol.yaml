@@ -1,0 +1,45 @@
+experiment:
+  name: prime_pantry_recommender_r0_v1
+  domain: prime_pantry
+  dataset_config: configs/prime_pantry.yaml
+  generalization_config: configs/experiments/prime_pantry_generalization.yaml
+  release_decision: results/releases/prime_pantry/generalization_v1/consolidation_decision.json
+  output_dir: results/recommenders/prime_pantry/v1
+  test_status: sealed
+
+protocol:
+  train_end: "2016-10-02T23:59:59Z"
+  validation_start: "2016-10-03T00:00:00Z"
+  validation_end: "2017-10-02T23:59:59Z"
+  test_start: "2017-10-03T00:00:00Z"
+  test_end: "2018-10-02T23:59:59Z"
+  primary_preprocessing: raw
+  positive_rating_threshold: 4.0
+  query_policy: first_positive_timestamp_per_returning_user
+  same_timestamp_policy: union_positive_item_targets_preserve_review_events
+  history_policy: real_positive_events_strictly_before_query
+  eligibility:
+    require_positive_real_training_history: true
+    require_positive_validation_target: true
+    require_in_catalog_target_for_ranking: true
+  catalog_policy: positive_items_in_real_training
+  primary_task: repeat_allowed
+  secondary_task: unseen_only
+  cutoff_k: 10
+
+planned_confirmatory:
+  sources: [real_training, aggregate, behavior_aware]
+  models: [global_popularity, time_decayed_popularity, item_knn, bpr_mf]
+  primary_metrics: [recall_at_10, ndcg_at_10]
+  generator_seeds: [2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110]
+  model_seeds: [4101, 4102, 4103]
+  bootstrap_seed: 8101
+  bootstrap_resamples: 5000
+  selection_source: real_training_to_real_validation_only
+  transfer_selected_hyperparameters_unchanged: true
+
+sensitivity:
+  complete_record_deduplication: true
+  positive_rating_threshold: 3.0
+  all_observed_events: exploratory_only
+  g3_t: exploratory_only

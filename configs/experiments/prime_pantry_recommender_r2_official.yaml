@@ -1,0 +1,15 @@
+experiment:
+  protocol_config: configs/experiments/prime_pantry_recommender_protocol.yaml
+  r0_dir: results/recommenders/prime_pantry/v1/r0
+  r2a_config: configs/experiments/prime_pantry_recommender_r2_refinement.yaml
+  r2a_lock: results/recommenders/prime_pantry/v1/r2_selection_refinement/r2a_selection_lock.json
+  r2a_candidates: results/recommenders/prime_pantry/v1/r2_selection_refinement/r2a_selection_candidates.csv
+  synthetic_dir: results/synthetic/prime_pantry
+  output_dir: results/recommenders/prime_pantry/v1/r2_official
+  test_status: sealed
+evaluation:
+  tasks: [repeat_allowed, unseen_only]
+  generator_seeds: [2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110]
+  cutoff_k: 10
+  no_selection_permitted: true
+  g3_t_excluded: true

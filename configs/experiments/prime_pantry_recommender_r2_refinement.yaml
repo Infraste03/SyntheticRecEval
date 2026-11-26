@@ -1,0 +1,33 @@
+experiment:
+  name: prime_pantry_item_knn_r2a_refinement_v1
+  protocol_config: configs/experiments/prime_pantry_recommender_protocol.yaml
+  r0_dir: results/recommenders/prime_pantry/v1/r0
+  r1_lock: results/recommenders/prime_pantry/v1/r1_lock/r1_lock_decision.json
+  output_dir: results/recommenders/prime_pantry/v1/r2_selection_refinement
+  test_status: sealed
+
+refinement:
+  trigger: initial_real_only_optimum_on_neighbors_and_shrinkage_upper_boundaries
+  initial_candidates: results/recommenders/prime_pantry/v1/r2_selection_lock/r2a_selection_candidates.csv
+  initial_lock: results/recommenders/prime_pantry/v1/r2_selection_lock/r2a_selection_lock.json
+  synthetic_results_observed: false
+  test_results_observed: false
+
+model:
+  interaction: binary_positive_user_item
+  cointeraction_unit: user_history_not_basket
+  similarity: cosine_with_support_shrinkage
+  diagonal_similarity: zero
+  score_aggregation: sum
+  score_tiebreaks: [source_item_popularity_desc, item_id_asc]
+
+selection:
+  source: real_training_to_real_validation_only
+  task: repeat_allowed
+  primary_metric: ndcg_at_10
+  first_tiebreak: recall_at_10
+  final_tiebreak: candidate_order
+  cutoff_k: 10
+  neighbors: [100, 200, 400]
+  shrinkage: [100, 300, 1000]
+  minimum_distinct_user_support: 2

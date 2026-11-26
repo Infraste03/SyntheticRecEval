@@ -1,0 +1,111 @@
+experiment:
+  name: prime_pantry_recommender_final_test_v1
+  protocol_version: 1
+  status_before_execution: locked_test_sealed
+  upstream_protocol: configs/experiments/prime_pantry_recommender_protocol.yaml
+  dataset_config: configs/prime_pantry.yaml
+  synthetic_dir: results/synthetic/prime_pantry
+  output_dir: results/recommenders/prime_pantry/v1/final_test
+  pretest_lock: results/recommenders/prime_pantry/v1/pretest_lock/pretest_lock_decision.json
+
+upstream_locks:
+  r0: results/recommenders/prime_pantry/v1/r0_lock/r0_lock_decision.json
+  r1: results/recommenders/prime_pantry/v1/r1_lock/r1_lock_decision.json
+  r2: results/recommenders/prime_pantry/v1/r2_lock/r2_lock_decision.json
+  r3: results/recommenders/prime_pantry/v1/r3_lock/r3_lock_decision.json
+  r2_r3_comparison: results/recommenders/prime_pantry/v1/r2_r3_comparison_lock/comparison_lock_decision.json
+
+temporal_protocol:
+  training_end: "2016-10-02T23:59:59Z"
+  validation_start: "2016-10-03T00:00:00Z"
+  validation_end: "2017-10-02T23:59:59Z"
+  test_start: "2017-10-03T00:00:00Z"
+  test_end: "2018-10-02T23:59:59Z"
+  positive_rating_threshold: 4.0
+  test_query: first_positive_test_timestamp_per_eligible_user
+  same_timestamp_policy: union_positive_item_targets_preserve_review_events
+  inference_history: all_real_positive_events_strictly_before_query
+  model_training_window: frozen_original_training_only
+  catalog: positive_items_in_real_training
+  out_of_catalog_targets: excluded_from_ranking_denominator_and_reported_as_coverage
+  test_may_not_fit_select_or_modify_any_model: true
+
+eligibility:
+  user_must_have_positive_real_training_history: true
+  user_must_have_positive_real_test_event: true
+  target_must_contain_in_catalog_item_for_ranking_evaluation: true
+  users_first_positive_after_training_are_excluded: true
+
+sources:
+  labels: [real_training, G1_aggregate, G2_behavior_aware]
+  generator_seeds: [2101, 2102, 2103, 2104, 2105, 2106, 2107, 2108, 2109, 2110]
+
+models:
+  primary: [global_popularity, time_decayed_popularity, item_knn, bpr]
+  frozen_parameters:
+    time_decayed_popularity: {half_life_days: 730.0}
+    item_knn: {neighbors: 200, shrinkage: 100.0, minimum_support: 2}
+    bpr:
+      embedding_size: 32
+      learning_rate: 0.01
+      regularization: 0.01
+      epochs: 60
+      batch_size: 4096
+      model_seeds: [4101, 4102, 4103]
+      fold_in:
+        optimizer: full_batch_backtracking
+        regularization: 0.1
+        max_iterations: 500
+        min_iterations: 10
+        tolerance: 0.000001
+        patience: 5
+        negatives_per_positive: 5
+        initial_step_size: 1.0
+
+primary_analysis:
+  population: all_evaluable_returning_test_users
+  task: repeat_allowed
+  metrics: [ndcg_at_10, recall_at_10]
+  cutoff_k: 10
+  source_contrasts:
+    - [G1_aggregate, real_training]
+    - [G2_behavior_aware, real_training]
+    - [G2_behavior_aware, G1_aggregate]
+  uncertainty:
+    method: paired_hierarchical_bootstrap
+    levels: [real_query, generator_seed, model_seed_if_applicable]
+    seed: 9101
+    resamples: 5000
+    confidence_level: 0.95
+  multiplicity:
+    method: holm
+    family: three_source_contrasts_within_each_model_and_primary_metric
+    alpha: 0.05
+
+conclusion_preservation:
+  compare_synthetic_sources_to_real:
+    - spearman_model_rank_correlation
+    - kendall_model_rank_correlation
+    - best_model_agreement
+    - pairwise_order_agreement
+    - rank_reversals
+    - absolute_utility_gap
+
+secondary_analysis:
+  inferential_status: descriptive_exploratory
+  task: unseen_only
+  metrics: [ndcg_at_10, recall_at_10, hit_rate_at_10, map_at_10]
+  cohorts: [events_1, events_2_5, events_6_20, events_21_plus]
+
+post_opening_rules:
+  forbidden:
+    - change_generator
+    - change_model_hyperparameters
+    - add_or_remove_primary_model
+    - change_primary_population_task_metrics_or_contrasts
+    - choose_new_random_seeds
+    - use_test_to_select_reporting_variant
+  allowed:
+    - fix_demonstrable_implementation_error_with_audited_change_log
+    - regenerate_tables_or_figures_from_unchanged_results
+    - run_only_predeclared_secondary_analyses
