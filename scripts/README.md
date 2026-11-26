@@ -44,3 +44,15 @@ Main entry points:
 Run scripts from the repository root so relative configuration paths resolve
 correctly. Use `--help` for arguments. Long-running scripts print progress and write
 their parameters to manifests.
+
+# Paper reporting
+
+`build_b2b_paper_artifacts.py` reads only the frozen B2B final-test outputs,
+verifies their SHA-256 register, and creates publication tables and figures.
+It never fits models, rebuilds queries, recomputes test metrics, or performs
+hyperparameter selection.
+
+`build_prime_pantry_paper_artifacts.py` applies the same reporting-only rule to
+the frozen Prime Pantry program. It verifies the final lock and scientific
+artifact hashes before exporting population, performance, ranking, bootstrap,
+secondary-task, and validation-to-test drift tables and figures.
