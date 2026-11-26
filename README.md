@@ -1,92 +1,186 @@
 # SyntheticRecEval
 
-SyntheticRecEval is a reproducible research pipeline for studying whether synthetic
-interaction data preserve the behavioral signals needed to evaluate recommender
-systems. The project separates aggregate fidelity, user-level behavioral fidelity,
-item/basket structure, temporal generalization, and empirical disclosure risk.
+SyntheticRecEval is a reproducible research framework for testing whether synthetic
+interaction data preserve the evidence needed to evaluate recommender systems.
+It goes beyond matching descriptive statistics: the same recommenders are trained
+on real and synthetic data and evaluated on the same future real interactions.
 
-The repository contains source code, configurations, tests, and documentation. Raw
-datasets, normalized data, synthetic releases, and generated results are deliberately
-excluded from Git and must be reproduced locally.
+The repository contains the complete implementation, experiment configurations,
+tests, audit logic, and deterministic paper-reporting code. Raw datasets, synthetic
+releases, and record-level results are intentionally excluded from Git.
 
-## Research scope
+## Why this project
 
-The current implementation supports two domains:
+Synthetic data can reproduce global quantities while losing user heterogeneity,
+temporal behavior, item relationships, or model rankings. SyntheticRecEval studies
+three linked questions:
 
-- **B2B-Parts-Rec:** order data with multi-item baskets. Orders, baskets, and
-  customer-item interactions remain distinct analytical units.
-- **Amazon Reviews 2018, Prime Pantry:** review events with ratings and timestamps.
-  Reviews are never treated as orders; positive-feedback thresholds and
-  deduplication are explicit sensitivity choices.
+1. **Fidelity:** which aggregate, behavioral, temporal, and relational patterns are
+   preserved?
+2. **Downstream utility:** do models trained on synthetic data reach the same
+   conclusions as models trained on real data?
+3. **Privacy:** can useful structure be retained while reducing empirical disclosure
+   signals?
 
-All generator fitting uses only the training window. Validation and real test events
-are excluded from generator calibration, privacy auditing, and model selection.
+The framework uses a controlled generator ablation:
+
+```mermaid
+flowchart LR
+    R[Real training data] --> G1[G1 Aggregate matching]
+    G1 --> G2[G2 Behavior aware]
+    G2 --> G3[G3 Structure aware]
+    G3 --> U2S[G3 U2S Privacy-aware pooling]
+    G1 --> M[Train identical recommenders]
+    G2 --> M
+    U2S --> M
+    R --> M
+    M --> T[Evaluate on the same future real data]
+    T --> C[Compare utility ranking and uncertainty]
+```
+
+## Datasets and scientific roles
+
+| Domain | Dataset | Observed unit | Role in the study |
+|---|---|---|---|
+| B2B | B2B-Parts-Rec v1 | Orders with observed multi-item baskets | Main generator, relational, privacy, and recommender study |
+| B2C | Amazon Reviews 2018 Prime Pantry | Timestamped reviews with ratings | Cross-domain generalization of G1 and G2 |
+
+Prime Pantry reviews are never converted into artificial orders or baskets. The B2C
+study uses positive review events and user-item co-interactions only.
 
 ## Generators
 
-The generators are transparent empirical models designed for controlled ablations:
+| Generator | Information preserved | Scientific purpose |
+|---|---|---|
+| **G1 Aggregate** | Population size, activity counts, global timing, popularity, aggregate repeat behavior | Tests whether matching marginal statistics is sufficient |
+| **G2 Behavior aware** | G1 plus user heterogeneity, recency, history span, repeat propensity, and temporal intervals | Isolates the value of individual behavioral structure |
+| **G3 Structure aware** | G2 plus item-item relationships learned from observed B2B baskets | Tests whether relational structure is needed downstream |
+| **G3-U2S** | Multi-user-supported edges plus partial pooling for short histories | Evaluates an empirical privacy-utility trade-off |
 
-- **G1 : aggregate matching:** preserves population-level quantities such as sample
-  size, catalog, activity counts, basket-size distribution, aggregate timing,
-  popularity, and global repeat behavior, while breaking user-specific dependencies.
-- **G2 : behavior aware:** adds activity-conditioned recency, history span,
-  inter-event gaps, repeat propensity, repeat intervals, and other within-user
-  behavioral heterogeneity.
-- **G3 : structure aware:** extends G2 with an item-item co-occurrence model for
-  coherent baskets and repeat/explore selection. `G3-U1` admits edges observed for at
-  least one user; `G3-U2` requires support from at least two distinct users.
-- **G3-U2S : experimental privacy ablation:** adds partial pooling of repeat
-  propensity, recency, and history span for short histories. It is evaluated as a
-  separate ablation and is not silently substituted for G3-U2.
+G3 is used only in the B2B domain, where baskets are genuinely observed. G3-U2S is
+an empirical risk-mitigation mechanism; it is **not** differential privacy and does
+not provide a formal anonymity guarantee.
 
-These mechanisms provide empirical risk reduction, not formal differential-privacy
-guarantees.
+## Main findings
 
-## Repository layout
+### B2B
+
+- Matching aggregate distributions alone did not preserve recommender conclusions.
+- G2 improved behavioral and temporal fidelity but did not reproduce all relational
+  signals required by Item-kNN and BPR.
+- G3-U2S substantially improved Basket Item-kNN and BPR relative to G1/G2.
+- G3-U2S preserved the real model ranking with Spearman correlation **1.00 for
+  NDCG@10** and **0.90 for Recall@10**.
+- The privacy-aware pooling step passed the preregistered temporal, relational, and
+  empirical membership-risk gates.
+- Non-significant synthetic-real differences are reported as absence of detected
+  difference, not as proof of equivalence.
+
+![B2B recommender performance](docs/assets/b2b_primary_performance.png)
+
+![B2B model-ranking agreement](docs/assets/b2b_ranking_agreement.png)
+
+The privacy analysis protects the complete customer history as the membership unit.
+It combines copying diagnostics, item-set attacks, behavioral distances, NNDR, and
+repeated activity-stratified shadow membership evaluation.
+
+![B2B privacy and relational-fidelity trade-off](docs/assets/b2b_privacy_structure_tradeoff.png)
+
+### B2C Prime Pantry
+
+The B2C experiment trains Global Popularity, Time-Decayed Popularity, Item-kNN, and
+BPR separately on real training data and on ten G1/G2 releases. All models are
+evaluated on the same future real review events.
+
+| Model | Real NDCG@10 | G1 mean | G2 mean |
+|---|---:|---:|---:|
+| BPR | 0.01428 | 0.01275 | 0.01267 |
+| Item-kNN | 0.01211 | 0.01056 | 0.01045 |
+| Time-Decayed Popularity | 0.01192 | 0.01147 | 0.01147 |
+| Global Popularity | 0.01126 | 0.01144 | 0.01143 |
+
+- G1 and G2 both preserved BPR as the NDCG@10 winner on the final test.
+- They did not preserve the full ranking: Spearman was **0.40**, Kendall was
+  **0.33**, and pairwise agreement was **4/6**.
+- G1 preserved the Recall@10 winner; G2 did not.
+- No primary source contrast remained significant after Holm correction. This does
+  not establish equivalence because no equivalence margin was preregistered.
+- G2 showed no systematic downstream advantage over G1.
+- Item-kNN ranked first on real validation, while BPR ranked first on real test,
+  showing meaningful temporal drift.
+
+![Prime Pantry recommender performance](docs/assets/b2c_primary_performance.png)
+
+![Prime Pantry validation-to-test drift](docs/assets/b2c_validation_test_drift.png)
+
+## Experimental safeguards
+
+- Generator fitting uses training data only.
+- Hyperparameters are selected only on real training to real validation.
+- Synthetic results cannot influence hyperparameter selection.
+- Final test populations, metrics, models, seeds, contrasts, bootstrap levels, and
+  multiplicity correction are locked before test access.
+- Real and synthetic models are evaluated on identical future real queries.
+- Manifests and SHA-256 registers detect changed code and artifacts.
+- Reporting scripts read frozen aggregate results and never refit models or rebuild
+  test queries.
+
+## Repository structure
 
 ```text
-configs/        Dataset and experiment YAML configurations
-data/           Local dataset placement instructions; raw data are ignored
-docs/           Methodology, generator design, metrics, and privacy protocol
-results/        Generated outputs; ignored except for documentation placeholders
-scripts/        Reproduction and audit entry points
-src/            Installable synthetic_rec_eval Python package
-tests/          Artificial-data unit and invariant tests
+SyntheticRecEval/
+├── configs/          Dataset and experiment YAML files
+├── data/             Local dataset placement instructions
+├── docs/             Public methodology and selected publication figures
+├── results/          Generated locally and ignored by Git
+├── scripts/          Reproduction, audit, freeze, evaluation, and reporting CLIs
+├── src/              Installable synthetic_rec_eval package
+├── tests/            Artificial-data unit and invariant tests
+├── pyproject.toml     Package metadata and dependencies
+└── requirements.txt  Direct environment requirements
 ```
 
-Each directory contains a README describing its role.
+More detailed entry-point documentation is available in
+[`scripts/README.md`](scripts/README.md), while configuration conventions are
+described in [`configs/README.md`](configs/README.md).
 
-## Installation
+## Clone and install
 
 Python 3.11 or newer is required.
 
 ### Windows PowerShell
 
 ```powershell
+git clone https://github.com/Infraste03/SyntheticRecEval.git
+cd SyntheticRecEval
+
 py -3.11 -m venv .venv
 & ".\.venv\Scripts\python.exe" -m pip install --upgrade pip
-& ".\.venv\Scripts\python.exe" -m pip install -e ".[test]"
+& ".\.venv\Scripts\python.exe" -m pip install -e ".[test,reporting]"
 ```
 
 ### Linux or macOS
 
 ```bash
+git clone https://github.com/Infraste03/SyntheticRecEval.git
+cd SyntheticRecEval
+
 python3.11 -m venv .venv
 .venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e '.[test]'
+.venv/bin/python -m pip install -e '.[test,reporting]'
 ```
 
-Alternatively, install the packages listed in `requirements.txt`.
+The direct alternative is `pip install -r requirements.txt`.
 
 ## Obtain the datasets
 
-No dataset is distributed by this repository.
+The datasets are not redistributed by this repository.
 
 ### B2B-Parts-Rec v1
 
 Download the six original CSV files from
 [Zenodo record 19492687](https://zenodo.org/records/19492687) and place them unchanged
-in:
+under:
 
 ```text
 data/raw/b2b_parts_rec_v1/
@@ -98,238 +192,135 @@ data/raw/b2b_parts_rec_v1/
   2029_full_anonymus_v2_final.csv
 ```
 
-The loader requires exactly six matching files and reads the `;` separator.
-
 ### Amazon Prime Pantry
 
-Download the complete Prime Pantry review file from the
-[Amazon Review Data (2018) page](https://cseweb.ucsd.edu/~jmcauley/datasets/amazon_v2/)
-and place the compressed file at:
+Download `Prime_Pantry.json.gz` from the
+[Amazon Review Data 2018 page](https://cseweb.ucsd.edu/~jmcauley/datasets/amazon_v2/)
+and place it at:
 
 ```text
 data/raw/prime_pantry/Prime_Pantry.json.gz
 ```
 
-The pipeline preserves the compressed source and never overwrites it.
+The loaders never modify the original files. See [`data/README.md`](data/README.md)
+for the complete local layout.
 
-## Reproduce preprocessing and reference statistics
+## Quick verification
 
-Windows commands are shown below; replace the executable with
-`.venv/bin/python` on Linux or macOS.
+Run all artificial-data tests:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m pytest -q
+```
+
+Verify and normalize the two raw datasets:
 
 ```powershell
 & ".\.venv\Scripts\python.exe" scripts\verify_b2b.py --config configs\b2b.yaml
 & ".\.venv\Scripts\python.exe" scripts\verify_prime_pantry.py --config configs\prime_pantry.yaml
 ```
 
-These commands create normalized events, temporal cohorts, summary JSON files, and
-neutral `reference_comparison.csv` tables under `results/`. Reference values are
-controls only: calculations are independent and mismatches are reported rather than
-corrected.
+Linux and macOS users can replace `& ".\.venv\Scripts\python.exe"` with
+`.venv/bin/python`.
 
-## Generate synthetic histories
+## Generate synthetic data
 
-Run a single pilot seed:
+Run one B2B and one Prime Pantry pilot seed:
 
 ```powershell
 & ".\.venv\Scripts\python.exe" scripts\generate_synthetic.py `
-  --config configs\experiments\b2b_generators.yaml --seed 1101
+  --config configs\experiments\b2b_generators.yaml --seed 3101
 
 & ".\.venv\Scripts\python.exe" scripts\generate_synthetic.py `
   --config configs\experiments\prime_pantry_generators.yaml --seed 2101
 ```
 
-Omit `--seed` to run every preregistered seed. Use `--resume` to reuse completed
-Parquet releases after adding an ablation. Aggregate results with:
+Omit `--seed` to execute every seed registered in the configuration. Use `--resume`
+only to reuse already validated local artifacts.
+
+## Reproduce the experiment stages
+
+The full study is intentionally staged so that later evidence cannot modify earlier
+decisions.
+
+### B2B sequence
+
+1. Generate G1, G2, and G3 releases with `generate_synthetic.py`.
+2. Run fidelity and relational audits with `audit_generators.py` and
+   `audit_basket_structure.py`.
+3. Run privacy analyses with `audit_privacy_b2b.py`,
+   `run_b2b_privacy_utility_sensitivity.py`, and
+   `audit_b2b_membership_support_sensitivity.py`.
+4. Freeze the privacy-utility decision with `freeze_b2b_phase_c.py`.
+5. Build and audit recommender inputs with `release_b2b_phase_d.py`.
+6. Run E1/E2 characterization and the locked recommender protocols.
+7. Open the final test only from the frozen final-test runner.
+
+### Prime Pantry sequence
+
+1. Consolidate the G1/G2 release with
+   `consolidate_prime_pantry_generalization.py`.
+2. Prepare and lock the development protocol with
+   `prepare_prime_pantry_recommender_r0.py` and
+   `lock_prime_pantry_recommender_r0.py`.
+3. Select and lock R1, Item-kNN, and BPR using only real validation.
+4. Lock the R2-R3 comparison and the final-test protocol.
+5. Execute the final test once and freeze it with
+   `lock_prime_pantry_b2c_final.py`.
+
+Exact configuration paths and stage-specific commands are documented next to the
+scripts and in `configs/experiments/`.
+
+## Rebuild publication tables and figures
+
+These commands require the corresponding frozen local results. They verify the
+registered hashes before generating CSV, Markdown, LaTeX, PNG, and PDF artifacts.
 
 ```powershell
-& ".\.venv\Scripts\python.exe" scripts\summarize_generators.py `
-  --input-dir results\synthetic\b2b
-& ".\.venv\Scripts\python.exe" scripts\summarize_generators.py `
-  --input-dir results\synthetic\prime_pantry
+& ".\.venv\Scripts\python.exe" scripts\build_b2b_paper_artifacts.py
+& ".\.venv\Scripts\python.exe" scripts\build_prime_pantry_paper_artifacts.py
 ```
 
-## Fidelity and structural evaluation
+Outputs are written to:
 
-The pipeline reports, where applicable:
-
-- users, items, orders/interactions, and history-length distributions;
-- recency, history span, activity, return rates, and popularity divergence;
-- aggregate, mean-user, and standard-deviation repeat rates;
-- repeat-interval mean, median, and quantiles;
-- basket-size statistics and item-transition hit rates;
-- basket neighbor hit, order-mean hit, any-neighbor hit;
-- weighted edge-mass recall, weighted neighbor recall, and top-k macro recall;
-- results per random seed plus mean, standard deviation, and empirical quantiles.
-
-Structural out-of-sample ceilings are evaluated separately from in-sample fidelity:
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\audit_basket_structure.py
-& ".\.venv\Scripts\python.exe" scripts\audit_generators.py
+```text
+results/paper/b2b/
+results/paper/prime_pantry/
 ```
 
-## Empirical privacy evaluation
+## Reproducibility and result storage
 
-Privacy auditing uses complete customer histories as the protected unit. It includes:
+- Raw and processed data, Parquet releases, condition-level outputs, and local
+  manifests remain under ignored directories.
+- Fixed seeds, configurations, code hashes, source hashes, and temporal windows are
+  recorded in the experiment artifacts.
+- Selected aggregate figures in `docs/assets/` contain no record-level data and are
+  committed for transparent result inspection.
+- The B2B generator freeze is tagged `b2b-generators-v1`.
+- The final Prime Pantry program is tagged `b2c-final-v1`.
 
-- exact and near basket-copy rates, including basket-size strata;
-- maximum trajectory/item-set Jaccard similarity;
-- nearest standardized behavioral-profile distance;
-- exact trajectory-set matches and unique behavioral fingerprints;
-- user-level shadow membership inference;
-- unweighted and inverse-frequency-weighted item Jaccard attacks;
-- nearest-neighbor distance-ratio (NNDR) attacks;
-- activity-stratified results and repeated cross-validation;
-- paired U1/U2/U2S privacy–utility comparisons.
+## Limitations
 
-Run the release audit:
+- The B2B dataset is small at the user level, especially in short-history cohorts.
+- Prime Pantry reviews represent feedback events, not purchases or baskets.
+- The B2C evaluable population is much smaller than the full positive-test
+  population, and target catalog coverage is 89.40%.
+- Privacy results concern the specified empirical attacks and do not imply formal
+  privacy guarantees.
+- Non-significant differences do not establish equivalence.
+- Preserving shared item identifiers supports controlled downstream evaluation but
+  is itself a release-design consideration.
 
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\audit_privacy_b2b.py `
-  --config configs\experiments\b2b_generators.yaml
-```
+## Documentation
 
-Run cross-user support sensitivity:
+- [Methodology](docs/methodology.md)
+- [Generator design](docs/generator_design.md)
+- [Privacy evaluation](docs/privacy_evaluation.md)
+- [Prime Pantry generalization protocol](docs/prime_pantry_generalization.md)
+- [Configuration guide](configs/README.md)
+- [Script reference](scripts/README.md)
 
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\run_b2b_privacy_utility_sensitivity.py `
-  --config configs\experiments\b2b_generators.yaml `
-  --seeds 1101 1102 1103 1104 1105 1106 1107 1108 1109 1110 `
-  --supports 1 2
-```
+## Citation
 
-Run repeated membership auditing:
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\audit_b2b_membership_support_sensitivity.py `
-  --config configs\experiments\b2b_generators.yaml `
-  --folds 5 --repeats 5 --supports 1 2
-```
-
-The manifests explicitly state that these are empirical disclosure-risk diagnostics,
-not formal anonymity or differential-privacy guarantees.
-
-## Prime Pantry generalization audit
-
-Prime Pantry is used as a secondary cross-domain check of the G1/G2 distinction.
-G3-T models review-day transitions only and is not interpreted as a basket model.
-The registered B2C release is audited for exact replay, distributional and temporal
-fidelity, rating behavior, preprocessing sensitivity, activity-stratified history
-similarity, and balanced five-fold membership inference.  See
-[`docs/prime_pantry_generalization.md`](docs/prime_pantry_generalization.md) for the
-fixed protocol and reproduction commands.
-
-## Phase-D recommender-input release
-
-After the Phase-C privacy--utility decision is frozen, build the local B2B release
-used by downstream recommender experiments:
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\release_b2b_phase_d.py build `
-  --config configs\experiments\b2b_phase_d_release.yaml --resume
-```
-
-The release contains a documented real analytical training view plus paired G1, G2,
-and G3-U2S artifacts for ten fixed seeds. It records source, configuration, Phase-C,
-environment, Git, file, and content hashes. Raw and generated artifacts remain below
-`results/` and are not committed.
-
-Audit every artifact and independently replay one registered seed:
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\release_b2b_phase_d.py audit `
-  --config configs\experiments\b2b_phase_d_release.yaml --replay-seed 3101
-```
-
-The audit checks normalized schema, cutoff compliance, order/basket integrity,
-catalog and event counts, synthetic identifier separation, artifact hashes, clean
-provenance, and exact deterministic replay. Recommender experiments should start
-only from a Phase-D release whose audit status is `PASS`.
-The shared schema keeps an explicit provenance label: real events use `domain=b2b`,
-whereas generated events use `domain=b2b_synthetic`.
-
-## Post-freeze temporal structure validation
-
-Phase E1 fits unordered item pairs exclusively on real B2B training orders, then
-compares their presence in later real validation baskets and in the frozen G1, G2,
-and G3-U2S releases. It reports one- and two-user pair support, all and returning
-validation customers, multi-item and catalog-eligible basket denominators, and
-paired summaries over the ten registered release seeds. This is descriptive
-post-freeze validation: it cannot change generator parameters or use the real test.
-The stability analysis repeats the primary comparison within fixed basket-size
-strata (`2-3`, `4-10`, and `11+` items) so that any-neighbor rates are not interpreted
-without accounting for the number of possible within-basket pairs.
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_phase_e1.py `
-  --config configs\experiments\b2b_phase_e1.yaml
-```
-
-## Post-freeze behavioral characterization
-
-Phase E2 compares the frozen real training view with G1, G2, and G3-U2S across
-the ten registered release seeds. It predeclares all-user, 1-5-order, 6-20-order,
-and 21+-order cohorts and reports history length, recent activity, item popularity,
-and repeat behavior. Item-popularity comparisons use the fixed real-training
-catalog, including zero counts. Identity-sensitive robustness checks report exact
-top-1%, top-5%, and top-10% item overlap, rank correlation among items exceeding
-fixed real-frequency thresholds, and a real-frequency-weighted rank correlation.
-E2 is descriptive: it does not access validation or test events, change generator
-parameters, or select a release.
-
-G3-P is maintained as a separate, unreleased development candidate. It multiplies
-relational candidate scores by a square-root marginal-deficit factor learned from
-real training item frequencies. The default generator parameter is zero, preserving
-the frozen G3-U2S behavior; the pilot explicitly sets the factor strength to `0.5`.
-G3-P can replace G3 only after paired temporal, relational, popularity, and privacy
-checks, followed by a new versioned release.
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_g3p.py `
-  --config configs\experiments\b2b_g3p_pilot.yaml
-```
-
-The confirmatory protocol uses ten new paired seeds. Its fixed gates bound increases
-in Phase-A absolute error and decreases in Phase-B structure, while requiring
-positive popularity improvements whose paired 95% confidence intervals exclude
-zero. A separate 5x5-fold user-level membership audit compares G3-P directly with
-G3-U2S for the 1-5-order cohort. The final decision requires both stages to pass.
-
-Before recommender experiments, the final generator freeze verifies the historical
-Phase-D audit and artifact hashes, E1/E2 leakage declarations, and the rejected G3-P
-decision. It never rebuilds or mutates the official release.
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\freeze_b2b_generators.py `
-  --config configs\experiments\b2b_generator_freeze.yaml
-```
-
-```powershell
-& ".\.venv\Scripts\python.exe" scripts\evaluate_b2b_phase_e2.py `
-  --config configs\experiments\b2b_phase_e2.yaml
-```
-
-## Tests
-
-```powershell
-& ".\.venv\Scripts\python.exe" -m pytest -q
-```
-
-Tests use artificial data and cover duplicate preservation, multi-item baskets,
-same-day events, cutoff boundaries, non-returning users, leakage prevention,
-generator reproducibility, temporal calibration, catalog coverage, relational
-metrics, partial pooling, and privacy metrics.
-
-## Reproducibility conventions
-
-- Original files are read-only inputs and excluded from Git.
-- Every experiment uses explicit YAML configuration and fixed seeds.
-- Synthetic identifiers are deterministic and distinct from real user/order IDs.
-- Source hashes, fit windows, held-out counts, and parameters are stored in manifests.
-- The real test window is not used for generator fitting or privacy calibration.
-- Generated outputs are written below `results/` and can be recreated from source.
-
-See [docs/methodology.md](docs/methodology.md),
-[docs/generator_design.md](docs/generator_design.md), and
-[docs/privacy_evaluation.md](docs/privacy_evaluation.md) for detailed definitions.
+A paper citation will be added after publication. Until then, please cite the
+repository URL and the specific Git tag or commit used in the experiment.
