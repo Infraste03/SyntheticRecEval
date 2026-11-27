@@ -76,6 +76,19 @@ not provide a formal anonymity guarantee.
 - Non-significant synthetic-real differences are reported as absence of detected
   difference, not as proof of equivalence.
 
+Final-test NDCG@10 is reported as mean ± standard deviation across the registered
+conditions. Synthetic sources use ten generator seeds; BPR additionally reflects
+its registered model seeds. Deterministic real-training conditions are shown as a
+single value.
+
+| Model | Real | G1 | G2 | G3-U2S |
+|---|---:|---:|---:|---:|
+| Popularity | 0.03881 | 0.03917 ± 0.00111 | 0.04028 ± 0.00173 | 0.04184 ± 0.00224 |
+| Recency–Popularity | 0.04584 | 0.03661 ± 0.00873 | 0.02747 ± 0.00931 | 0.04221 ± 0.00203 |
+| Basket Item-kNN | 0.05656 | 0.01300 ± 0.00427 | 0.01385 ± 0.00315 | 0.05170 ± 0.00386 |
+| BPR-MF | 0.09243 ± 0.00528 | 0.02446 ± 0.01105 | 0.03026 ± 0.00580 | 0.05406 ± 0.01254 |
+| TIFU-KNN | 0.19325 | 0.19330 ± 0.00232 | 0.19365 ± 0.00276 | 0.19218 ± 0.00154 |
+
 <p align="center">
   <img src="docs/assets/b2b_primary_performance.png" width="48%">
   <img src="docs/assets/b2b_ranking_agreement.png" width="48%">
@@ -93,12 +106,12 @@ The B2C experiment trains Global Popularity, Time-Decayed Popularity, Item-kNN, 
 BPR separately on real training data and on ten G1/G2 releases. All models are
 evaluated on the same future real review events.
 
-| Model | Real NDCG@10 | G1 mean | G2 mean |
+| Model | Real NDCG@10 | G1 mean ± SD | G2 mean ± SD |
 |---|---:|---:|---:|
-| BPR | 0.01428 | 0.01275 | 0.01267 |
-| Item-kNN | 0.01211 | 0.01056 | 0.01045 |
-| Time-Decayed Popularity | 0.01192 | 0.01147 | 0.01147 |
-| Global Popularity | 0.01126 | 0.01144 | 0.01143 |
+| BPR | 0.01428 ± 0.00153 | 0.01275 ± 0.00133 | 0.01267 ± 0.00150 |
+| Item-kNN | 0.01211 | 0.01056 ± 0.00101 | 0.01045 ± 0.00110 |
+| Time-Decayed Popularity | 0.01192 | 0.01147 ± 0.00008 | 0.01147 ± 0.00004 |
+| Global Popularity | 0.01126 | 0.01144 ± 0.00011 | 0.01143 ± 0.00011 |
 
 - G1 and G2 both preserved BPR as the NDCG@10 winner on the final test.
 - They did not preserve the full ranking: Spearman was **0.40**, Kendall was
@@ -114,6 +127,28 @@ evaluated on the same future real review events.
   <img src="docs/assets/b2c_primary_performance.png" width="48%">
   <img src="docs/assets/b2c_validation_test_drift.png" width="48%">
 </p>
+
+### Exploratory mechanism stress test
+
+A validation-only post-hoc experiment perturbed one preserved mechanism at a time in
+the ten frozen G3-U2S releases. Within-user basket rewiring preserved user-item
+frequencies, item marginals, timestamps, and basket sizes, but disrupted item
+co-occurrence inside baskets. Basket Item-kNN deteriorated in every generator seed:
+
+| Metric | G3-U2S control, mean ± SD | Basket rewiring, mean ± SD | Paired delta, mean ± SD | Relative change | 95% CI | FDR q |
+|---|---:|---:|---:|---:|---:|---:|
+| Recall@10 | 0.04373 ± 0.00588 | 0.00987 ± 0.00489 | −0.03387 ± 0.00854 | −77.4% | [−0.06016, −0.01248] | 0.0293 |
+| NDCG@10 | 0.04993 ± 0.00448 | 0.02133 ± 0.00443 | −0.02860 ± 0.00596 | −57.3% | [−0.05320, −0.00686] | 0.0293 |
+
+<p align="center">
+  <img src="docs/assets/b2b_itemknn_mechanism_stress.png" width="48%">
+  <img src="docs/assets/b2b_model_mechanism_effects.png" width="48%">
+</p>
+
+This strengthens the interpretation of G3: the relational basket structure is not
+merely descriptively closer to the real data; removing it selectively damages the
+recommender designed to exploit item co-occurrence. The experiment is exploratory,
+uses validation only, and did not authorize generator retuning.
 
 ### Exploratory fidelity--utility alignment
 

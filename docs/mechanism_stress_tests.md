@@ -77,6 +77,21 @@ Null differences do not prove that a mechanism is irrelevant. They can reflect l
 validation users, insufficient perturbation, metric insensitivity, or redundancy with
 other preserved signals.
 
+## Multi-seed results
+
+Across the ten frozen generator seeds, within-user basket rewiring reduced Basket
+Item-kNN performance in every paired comparison:
+
+| Metric | Control, mean ± SD | Rewired, mean ± SD | Paired delta, mean ± SD | Relative change | 95% CI | FDR q |
+|---|---:|---:|---:|---:|---:|---:|
+| Recall@10 | 0.04373 ± 0.00588 | 0.00987 ± 0.00489 | −0.03387 ± 0.00854 | −77.4% | [−0.06016, −0.01248] | 0.0293 |
+| NDCG@10 | 0.04993 ± 0.00448 | 0.02133 ± 0.00443 | −0.02860 ± 0.00596 | −57.3% | [−0.05320, −0.00686] | 0.0293 |
+
+The SD describes variation across the ten independently generated releases. The
+confidence interval and FDR-adjusted value answer different questions and are
+therefore reported separately. These results are exploratory validation evidence,
+not a second final-test analysis.
+
 ## Execution
 
 First run the artificial-data tests:

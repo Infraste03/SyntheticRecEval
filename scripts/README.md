@@ -69,3 +69,8 @@ feature derivation only after validating complete domain/source/seed coverage.
 the frozen G3-U2S releases and evaluates the already frozen recommender configurations
 on R0 real-validation queries. Use `pilot` first and `multi_seed` only after the pilot
 audits pass. The runner never consumes final-test queries or final-test results.
+
+`build_b2b_mechanism_stress_artifacts.py` verifies the transferred multi-seed
+validation artifacts, recomputes aggregate means from the per-user table, writes
+publication CSV/Markdown/LaTeX tables, and renders paired-seed and model-mechanism
+figures. It is reporting-only and never fits a model.
