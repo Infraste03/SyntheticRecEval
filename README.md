@@ -1,13 +1,29 @@
-# SyntheticRecEval
+# When Does Synthetic Interaction Data Support Recommender Evaluation?
 
-SyntheticRecEval is a reproducible research framework for testing whether synthetic
-interaction data preserve the evidence needed to evaluate recommender systems.
-It goes beyond matching descriptive statistics: the same recommenders are trained
-on real and synthetic data and evaluated on the same future real interactions.
+## A Controlled Cross-Domain Study of Fidelity, Utility, and Disclosure Risk
+
+SyntheticRecEval is the reproducible experimental implementation of a controlled
+cross-domain empirical study testing whether synthetic interaction data preserve the
+evidence needed to evaluate recommender systems. It goes beyond matching descriptive
+statistics: the same recommenders are trained on real and synthetic data and
+evaluated on the same future real interactions.
 
 The repository contains the complete implementation, experiment configurations,
 tests, audit logic, and deterministic paper-reporting code. Raw datasets, synthetic
 releases, and record-level results are intentionally excluded from Git.
+
+The B2B domain is the primary study and exposes genuine order and basket structure;
+Prime Pantry provides a B2C generalization setting based on timestamped review
+events. The cross-domain design does not assume that reviews are orders and does not
+transfer the basket-specific generator to a domain where baskets are unobserved.
+
+Public recommender-system datasets and synthetic-data studies predominantly concern
+consumer-facing interactions such as ratings, reviews, clicks, or media consumption.
+Evidence is more limited for B2B environments, where one customer may place repeated
+multi-item orders and where recency, repeat purchasing, customer heterogeneity, and
+part co-occurrence have distinct operational meanings. This study therefore starts
+from a real B2B parts-order dataset and uses B2C review data as a deliberately
+different domain in which to test which conclusions generalize.
 
 ## Why this project
 
@@ -22,7 +38,7 @@ three linked questions:
 3. **Privacy:** can useful structure be retained while reducing empirical disclosure
    signals?
 
-The framework uses a controlled generator ablation:
+The study uses a controlled generator ablation:
 
 ```mermaid
 flowchart LR
