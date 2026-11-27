@@ -64,3 +64,8 @@ correlations, stratified bootstrap intervals, permutation p-values, and FDR-adju
 q-values. It reads frozen releases and final-test outputs but never refits or selects
 a generator or recommender. `--reuse-derived-fidelity` skips the expensive relational
 feature derivation only after validating complete domain/source/seed coverage.
+
+`run_b2b_mechanism_stress.py` applies three fixed, invariant-checked perturbations to
+the frozen G3-U2S releases and evaluates the already frozen recommender configurations
+on R0 real-validation queries. Use `pilot` first and `multi_seed` only after the pilot
+audits pass. The runner never consumes final-test queries or final-test results.

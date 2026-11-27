@@ -1,0 +1,55 @@
+experiment:
+  name: b2b_mechanism_stress_v1
+  status: exploratory_post_hoc_validation_only
+  protocol_config: configs/experiments/b2b_recommender_protocol.yaml
+  release_manifest: results/releases/b2b/phase_d_v1/release_manifest.json
+  source_variant: structure_aware_u2s
+  source_label: G3-U2S
+  output_dir: results/mechanism_stress/b2b/v1
+  test_data_permitted: false
+  final_test_outputs_permitted: false
+
+stages:
+  pilot_seeds: [3101]
+  multi_seed_seeds: [3101, 3102, 3103, 3104, 3105, 3106, 3107, 3108, 3109, 3110]
+  model_seeds: [4101, 4102, 4103]
+
+mechanisms:
+  control:
+    description: unchanged frozen G3-U2S release
+  user_profile_decoupling:
+    description: reassign complete baskets among same-size user/time slots
+    minimum_changed_order_item_fraction: 0.50
+  temporal_permutation:
+    description: permute complete-order timestamps while preserving their multiset
+    minimum_changed_order_timestamp_fraction: 0.90
+  basket_rewiring:
+    description: within-user degree-preserving item-token swaps across baskets
+    attempts_per_row: 10
+    minimum_changed_order_item_fraction: 0.50
+    maximum_edge_jaccard: 0.50
+
+models:
+  names: [global_popularity, recency_popularity, basket_item_knn, bpr_mf, tifu_knn]
+  recency_popularity: {half_life_days: 180.0}
+  basket_item_knn: {neighbor_k: 5, shrinkage: 100.0, query_baskets: 1}
+  bpr_selection: results/recommenders/b2b/v1/r3/selection/selected_hyperparameters.json
+  tifu_selection: results/recommenders/b2b/v1/r4/refinement/selected_hyperparameters.json
+
+evaluation:
+  split: real_validation
+  task: repeat_allowed
+  metrics: [recall_at_10, ndcg_at_10]
+  macro_unit: real_user
+  bootstrap_resamples: 5000
+  bootstrap_seed: 9301
+  confidence_level: 0.95
+  multiplicity: benjamini_hochberg
+  alpha: 0.05
+  interpretation: exploratory_mechanism_evidence_not_generator_selection
+
+claims:
+  generator_retuning_authorized: false
+  final_test_reuse_authorized: false
+  causal_identification: false
+  validation_only: true

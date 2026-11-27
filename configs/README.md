@@ -35,5 +35,8 @@ parameters, output directories, and fixed random seeds.
 - `experiments/fidelity_utility_alignment.yaml`: predefined metric families and
   resampling settings for the exploratory post-hoc link between frozen fidelity
   errors and frozen downstream utility gaps. It cannot authorize generator tuning.
+- `experiments/b2b_mechanism_stress.yaml`: fixed validation-only perturbations,
+  invariants, seeds, frozen model references, and resampling plan for the exploratory
+  B2B mechanism stress tests.
 
 Paths are relative to the repository root. New experiments should receive a new YAML file rather than silently changing the parameters of a completed experiment.
