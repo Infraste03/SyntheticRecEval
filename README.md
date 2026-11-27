@@ -156,6 +156,26 @@ co-occurrence inside baskets. Basket Item-kNN deteriorated in every generator se
 | Recall@10 | 0.04373 ± 0.00588 | 0.00987 ± 0.00489 | −0.03387 ± 0.00854 | −77.4% | [−0.06016, −0.01248] | 0.0293 |
 | NDCG@10 | 0.04993 ± 0.00448 | 0.02133 ± 0.00443 | −0.02860 ± 0.00596 | −57.3% | [−0.05320, −0.00686] | 0.0293 |
 
+To distinguish mechanism-specific damage from generic data degradation, an additional
+paired analysis compared the rewiring effect on Basket Item-kNN with its effect on
+each other model:
+
+```text
+specificity = (rewired − control)Item-kNN − (rewired − control)comparator
+```
+
+A negative value means that rewiring harms Basket Item-kNN more than the comparator.
+Model seeds for BPR were averaged within each release before inference. All eight
+contrasts were negative in all ten releases and remained significant after
+Benjamini–Hochberg correction within metric:
+
+| Comparator | Recall specificity, mean ± SD | Recall 95% CI | NDCG specificity, mean ± SD | NDCG 95% CI | FDR q |
+|---|---:|---:|---:|---:|---:|
+| Popularity | −0.03387 ± 0.00854 | [−0.05957, −0.01255] | −0.02860 ± 0.00596 | [−0.05327, −0.00646] | 0.00195 |
+| Recency–Popularity | −0.03321 ± 0.00775 | [−0.05766, −0.01138] | −0.02833 ± 0.00592 | [−0.05309, −0.00655] | 0.00195 |
+| BPR-MF | −0.03387 ± 0.00854 | [−0.05891, −0.01318] | −0.02860 ± 0.00596 | [−0.05451, −0.00692] | 0.00195 |
+| TIFU-KNN | −0.03495 ± 0.00851 | [−0.06130, −0.01297] | −0.02999 ± 0.00578 | [−0.05527, −0.00889] | 0.00195 |
+
 <p align="center">
   <img src="docs/assets/b2b_itemknn_mechanism_stress.png" width="48%">
   <img src="docs/assets/b2b_model_mechanism_effects.png" width="48%">
@@ -163,8 +183,9 @@ co-occurrence inside baskets. Basket Item-kNN deteriorated in every generator se
 
 This strengthens the interpretation of G3: the relational basket structure is not
 merely descriptively closer to the real data; removing it selectively damages the
-recommender designed to exploit item co-occurrence. The experiment is exploratory,
-uses validation only, and did not authorize generator retuning.
+recommender designed to exploit item co-occurrence significantly more than all four
+comparators. The experiment is exploratory, uses validation only, does not establish
+complete causal identification, and did not authorize generator retuning.
 
 ### Exploratory fidelity--utility alignment
 

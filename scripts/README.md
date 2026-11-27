@@ -74,3 +74,9 @@ audits pass. The runner never consumes final-test queries or final-test results.
 validation artifacts, recomputes aggregate means from the per-user table, writes
 publication CSV/Markdown/LaTeX tables, and renders paired-seed and model-mechanism
 figures. It is reporting-only and never fits a model.
+
+`analyze_b2b_mechanism_specificity.py` tests whether basket rewiring harms Basket
+Item-kNN more than each comparator model. It consumes only the frozen multi-seed
+validation outputs, averages BPR model seeds within each release, and applies paired
+hierarchical bootstrap intervals, exact release-level sign-flip tests, and FDR
+correction. It never refits a model or reads final-test artifacts.
