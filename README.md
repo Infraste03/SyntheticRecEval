@@ -115,6 +115,24 @@ evaluated on the same future real review events.
   <img src="docs/assets/b2c_validation_test_drift.png" width="48%">
 </p>
 
+### Exploratory fidelity--utility alignment
+
+After freezing both domain-specific programs, a separate post-hoc analysis connected
+predefined fidelity families to absolute Recall@10 and NDCG@10 gaps at the generator-
+seed level. Ranks were computed within each generator to prevent average differences
+between G1, G2, and G3 from creating a spurious association. Inference used stratified
+bootstrap intervals, within-generator permutations, and Benjamini--Hochberg FDR
+correction.
+
+Of 92 comparisons, 74 had sufficient within-generator variation and 18 were marked
+non-informative. None of the 74 informative comparisons survived FDR at q < 0.10.
+Therefore, descriptive fidelity was not a reliable standalone proxy for downstream
+utility in the evaluated conditions. This does not prove that fidelity and utility
+are independent; it supports evaluating synthetic data directly through multiple
+recommenders on common future real interactions. The complete method and limitations
+are documented in
+[`docs/fidelity_utility_alignment.md`](docs/fidelity_utility_alignment.md).
+
 ## Experimental safeguards
 
 - Generator fitting uses training data only.
@@ -319,5 +337,6 @@ results/paper/prime_pantry/
 - [Generator design](docs/generator_design.md)
 - [Privacy evaluation](docs/privacy_evaluation.md)
 - [Prime Pantry generalization protocol](docs/prime_pantry_generalization.md)
+- [Exploratory fidelity--utility alignment](docs/fidelity_utility_alignment.md)
 - [Configuration guide](configs/README.md)
 - [Script reference](scripts/README.md)

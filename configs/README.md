@@ -32,5 +32,8 @@ parameters, output directories, and fixed random seeds.
 - `experiments/prime_pantry_generators.yaml`: corresponding B2C experiment.
 - `experiments/prime_pantry_generalization.yaml`: frozen cross-domain role,
   registered artifacts, preprocessing sensitivity, and leakage-safe B2C protocol.
+- `experiments/fidelity_utility_alignment.yaml`: predefined metric families and
+  resampling settings for the exploratory post-hoc link between frozen fidelity
+  errors and frozen downstream utility gaps. It cannot authorize generator tuning.
 
 Paths are relative to the repository root. New experiments should receive a new YAML file rather than silently changing the parameters of a completed experiment.

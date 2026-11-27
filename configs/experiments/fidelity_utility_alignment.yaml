@@ -1,0 +1,36 @@
+analysis:
+  name: fidelity_utility_alignment_v1
+  status: exploratory_post_hoc
+  output_dir: results/paper/fidelity_utility_alignment
+  bootstrap_resamples: 5000
+  permutation_resamples: 5000
+  random_seed: 271828
+  utility_metrics: [recall_at_10, ndcg_at_10]
+  task: repeat_allowed
+  cohort: all
+  claims:
+    causal: false
+    generator_selection: false
+    test_recomputed: false
+    frozen_artifacts_only: true
+
+families:
+  b2b:
+    activity: [activity_mean, activity_median, activity_std]
+    temporal: [recency_mean_days, recency_median_days, median_repeat_interval_days,
+      repeat_interval_q10_days, repeat_interval_q25_days, repeat_interval_q75_days,
+      repeat_interval_q90_days, repeat_interval_mean_days]
+    repeat_behavior: [aggregate_repeat_rate, mean_user_repeat_rate,
+      std_user_repeat_rate, activity_repeat_spearman]
+    basket_scale: [basket_size_mean, basket_size_median]
+    item_popularity: [item_popularity_js]
+    basket_relations: [basket_neighbor_hit_error, basket_order_neighbor_hit_error,
+      basket_any_neighbor_hit_error, neighbor_topk_error,
+      neighbor_weighted_edge_mass_error]
+  prime_pantry:
+    activity: [activity_mean, activity_median, activity_std]
+    temporal: [recency_mean_days, recency_median_days,
+      users_multiple_events_same_day, activity_recency_spearman]
+    rating_behavior: [rating_mean, mean_user_rating_std,
+      activity_rating_spearman]
+    transition_structure: [transition_neighbor_hit_rate]

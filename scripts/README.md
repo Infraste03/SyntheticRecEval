@@ -56,3 +56,11 @@ hyperparameter selection.
 the frozen Prime Pantry program. It verifies the final lock and scientific
 artifact hashes before exporting population, performance, ranking, bootstrap,
 secondary-task, and validation-to-test drift tables and figures.
+
+`analyze_fidelity_utility_alignment.py` performs the explicitly exploratory,
+post-hoc alignment analysis. It joins fidelity families to absolute Recall@10 and
+NDCG@10 gaps at the generator-seed level, estimates within-generator rank
+correlations, stratified bootstrap intervals, permutation p-values, and FDR-adjusted
+q-values. It reads frozen releases and final-test outputs but never refits or selects
+a generator or recommender. `--reuse-derived-fidelity` skips the expensive relational
+feature derivation only after validating complete domain/source/seed coverage.
