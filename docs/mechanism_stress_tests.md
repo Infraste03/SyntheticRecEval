@@ -55,8 +55,10 @@ utility results.
 - Task: `repeat_allowed`.
 - Primary metrics: Recall@10 and NDCG@10.
 - Contrasts: each perturbation minus its unchanged, seed-matched G3-U2S control.
-- Uncertainty: paired generator-seed/user bootstrap; BPR model seeds are averaged
-  within each release before resampling.
+- Uncertainty: paired generator-seed/user bootstrap intervals; BPR model seeds are
+  averaged within each release before resampling.
+- Inference: exact two-sided sign-flip randomization at generator-seed level, so the
+  ten independently generated releases--not repeated users--define the p-value unit.
 - Multiplicity: Benjamini--Hochberg correction within each metric.
 
 The real final-test queries and final-test result files are not inputs to the runner.

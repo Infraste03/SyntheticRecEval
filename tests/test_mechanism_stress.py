@@ -1,4 +1,5 @@
 import pandas as pd
+import pytest
 
 from synthetic_rec_eval.evaluation.mechanism_stress import (
     decouple_user_basket_profiles, permute_order_timestamps,
@@ -69,3 +70,21 @@ def test_transformations_are_exactly_reproducible():
     assert rewire_basket_items(original, 99, 5).equals(
         rewire_basket_items(original, 99, 5)
     )
+
+
+def test_exact_seed_signflip_uses_seed_as_inference_unit():
+    from scripts.run_b2b_mechanism_stress import exact_seed_signflip
+
+    p_value, consistency = exact_seed_signflip(pd.Series([-1.0] * 10))
+    assert p_value == pytest.approx(2 / 1024)
+    assert consistency == 1.0
+
+
+def test_exact_seed_signflip_detects_unstable_directions():
+    from scripts.run_b2b_mechanism_stress import exact_seed_signflip
+
+    p_value, consistency = exact_seed_signflip(
+        pd.Series([-1.0, 1.0, -1.0, 1.0])
+    )
+    assert p_value == 1.0
+    assert consistency == 0.5

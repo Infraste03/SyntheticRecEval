@@ -180,6 +180,31 @@ def summarize(per_user: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def exact_seed_signflip(seed_effects: pd.Series) -> tuple[float, float]:
+    """Exact two-sided paired randomization test at generator-seed level."""
+    values = pd.to_numeric(seed_effects, errors="coerce").dropna().to_numpy(dtype=float)
+    if not len(values) or len(values) > 20:
+        raise ValueError("Exact sign-flip requires between 1 and 20 seed effects")
+    observed = abs(float(values.mean()))
+    distribution = []
+    for mask in range(1 << len(values)):
+        signs = np.array([
+            1.0 if mask & (1 << index) else -1.0
+            for index in range(len(values))
+        ])
+        distribution.append(float(np.mean(values * signs)))
+    distribution = np.asarray(distribution)
+    p_value = float(np.mean(np.abs(distribution) >= observed - 1e-15))
+    nonzero = values[values != 0]
+    if not len(nonzero):
+        consistency = 1.0
+    elif np.sign(values.mean()) == 0:
+        consistency = float(max(np.mean(nonzero > 0), np.mean(nonzero < 0)))
+    else:
+        consistency = float(np.mean(np.sign(nonzero) == np.sign(values.mean())))
+    return p_value, consistency
+
+
 def paired_bootstrap(per_user: pd.DataFrame, config: dict) -> pd.DataFrame:
     primary = per_user[per_user.task == config["evaluation"]["task"]].copy()
     # Model stochasticity is averaged inside each release before release/user resampling.
@@ -201,6 +226,8 @@ def paired_bootstrap(per_user: pd.DataFrame, config: dict) -> pd.DataFrame:
                 observed = float(table.delta.mean())
                 seeds = sorted(table.index.get_level_values(0).unique())
                 users = sorted(table.index.get_level_values(1).unique())
+                seed_effects = table.groupby(level=0).delta.mean()
+                exact_p, sign_consistency = exact_seed_signflip(seed_effects)
                 draws = []
                 for _ in range(resamples):
                     sampled_seeds = rng.choice(seeds, len(seeds), replace=True)
@@ -219,9 +246,11 @@ def paired_bootstrap(per_user: pd.DataFrame, config: dict) -> pd.DataFrame:
                     "ci95_lower": float(np.quantile(values, .025)),
                     "ci95_upper": float(np.quantile(values, .975)),
                     "bootstrap_p_value": min(1.0, float(p_value)),
+                    "exact_seed_signflip_p_value": exact_p,
+                    "seed_sign_consistency": sign_consistency,
                 })
     result = pd.DataFrame(rows)
-    result["fdr_q_value"] = result.groupby("metric").bootstrap_p_value.transform(
+    result["fdr_q_value"] = result.groupby("metric").exact_seed_signflip_p_value.transform(
         benjamini_hochberg
     )
     return result
