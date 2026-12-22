@@ -19,6 +19,7 @@ results/*
 *.bak
 
 # Local paper-delivery bundles
+*.zip
 /Paper_Section6_Results/
 /Paper_Section6_Results.zip
 /paper_materials/
@@ -51,3 +52,4 @@ Thumbs.db
 # Local study guide
 /build_study_guide.py
 /docs/SyntheticRecEval_guida_di_studio.md
+
