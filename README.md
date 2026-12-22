@@ -243,7 +243,7 @@ Python 3.11 or newer is required.
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/Infraste03/SyntheticRecEval.git
+git clone https://github.com/anonymous/SyntheticRecEval.git
 cd SyntheticRecEval
 
 py -3.11 -m venv .venv
@@ -254,7 +254,7 @@ py -3.11 -m venv .venv
 ### Linux or macOS
 
 ```bash
-git clone https://github.com/Infraste03/SyntheticRecEval.git
+git clone https://github.com/anonymous/SyntheticRecEval.git
 cd SyntheticRecEval
 
 python3.11 -m venv .venv

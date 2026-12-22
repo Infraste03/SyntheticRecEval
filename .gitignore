@@ -18,6 +18,12 @@ results/*
 *.tmp
 *.bak
 
+# Local paper-delivery bundles
+/Paper_Section6_Results/
+/Paper_Section6_Results.zip
+/paper_materials/
+/SyntheticRecEval_Paper_Materials.zip
+
 # Python/tooling
 __pycache__/
 *.py[cod]
