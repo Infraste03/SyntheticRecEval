@@ -1,4 +1,4 @@
-# When Does Synthetic Interaction Data Support Recommender Evaluation?
+# Can Synthetic Data Bridge the Data Gap in B2B Recommendation? A Study of Fidelity, Utility, and Disclosure Risk
 
 ## A Controlled Cross-Domain Study of Fidelity, Utility, and Disclosure Risk
 
